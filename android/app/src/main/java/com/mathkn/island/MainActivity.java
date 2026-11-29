@@ -17,7 +17,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-/** Math Island: opens https://mathkn.fun full screen. All code and data stay on the website and Firebase. */
+/** Student Island: opens https://mathkn.fun full screen. All code and data stay on the website and Firebase. */
 public class MainActivity extends Activity {
     private static final String HOME = "https://mathkn.fun/";
     private static final int PICK = 7;
@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) {
                     failed = true;
-                    v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:sans-serif;text-align:center;padding:48px 24px;color:#334'><h2>No internet</h2><p>Math Island needs a connection.</p><p><a href='" + HOME + "' style='display:inline-block;margin-top:12px;padding:12px 22px;background:#2563eb;color:#fff;border-radius:10px;text-decoration:none'>Try again</a></p>", "text/html", "utf-8", null);
+                    v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:sans-serif;text-align:center;padding:48px 24px;color:#334'><h2>No internet</h2><p>Student Island needs a connection.</p><p><a href='" + HOME + "' style='display:inline-block;margin-top:12px;padding:12px 22px;background:#2563eb;color:#fff;border-radius:10px;text-decoration:none'>Try again</a></p>", "text/html", "utf-8", null);
                 }
             }
         });

@@ -43,4 +43,4 @@ const paintSw = () => { let v = null; try { v = localStorage.getItem("si_sb"); }
 $("on").onclick = () => { try { localStorage.setItem("si_sb", "1"); } catch {} paintSw(); log("Pilot is ON for this device."); };
 $("off").onclick = () => { try { localStorage.setItem("si_sb", "0"); } catch {} paintSw(); log("Pilot is OFF for this device."); };
 paintSw();
-</script></main></body></html>
+</script></main><script src="update.js"></script></body></html>

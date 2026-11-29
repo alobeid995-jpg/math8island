@@ -93,4 +93,4 @@ window.addEventListener("message", async e => {
   if (/^g42-ws-done(:\d+)?$/.test(e.data) && !wsDone) { wsDone = true; await save(G.ws, +(e.data.split(":")[1] || 0)); paint(); }
 });
 paint();
-</script></body></html>
+</script><script src="update.js"></script></body></html>
