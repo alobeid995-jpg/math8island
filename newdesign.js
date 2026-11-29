@@ -215,6 +215,7 @@
         { k: "h:groups", label: "Group maker", go: function () { hub("groups"); } }]) },
       { k: "teach", label: "Teach", sub: [
         { k: "t:ml", label: "My lessons", go: function () { press("mlBtn"); } },
+        { k: "t:mat", label: "My material", go: function () { press("matBtn"); } },
         { k: "t:lw", label: "Live worksheets", go: function () { press("lwBtn"); } },
         { k: "t:lq", label: "Live quiz", go: function () { press("liveBtn"); } },
         { k: "t:cc", label: "Coconut Crack", go: function () { press("ccBtn"); } },
@@ -235,7 +236,6 @@
       { k: "messages", label: "Messages", sub: [
         { k: "m:ann", label: "Announcements", go: function () { press("inboxBtn"); } },
         { k: "m:mail", label: "Email students", go: function () { press("mailBtn"); } },
-        { k: "m:mat", label: "My material", go: function () { press("matBtn"); } },
         { k: "m:chat", label: "Chat", go: function () { press("chDock"); } }] },
       { k: "settings", label: "Settings", sub: [
         { k: "s:tools", label: "Tools and XP reset", go: function () { showView("tools"); } },
@@ -294,7 +294,7 @@
     var act = function (k, title, sub) { return '<button type="button" class="nd-act" data-ndt="' + k + '"><b>' + esc(title) + "</b><span>" + esc(sub) + "</span></button>"; };
     h += '<div class="nd-cols"><div class="nd-main">';
     h += '<section class="nd-box"><span class="nd-kick">' + (live ? (live.now ? "Now teaching · " + esc(nowCls) + " · " + live.left + " min left" : "Next · " + esc(nowCls) + " in " + live.startsIn + " min") : "Quick start · " + esc(nowCls)) + "</span><h2>What do you need for " + esc(nowCls) + "?</h2><div class=\"nd-acts\">"
-      + act("att", "Attendance", "Mark who is here") + act("wbc", "Notebook classwork", "Done · working · not done") + act("lw", "Live worksheets", "Start one for the class") + act("wh", "Watch & help", "See a student's screen") + act("ml", "My lessons", "Open the slides") + act("cls", "Give XP", "Open " + nowCls) + "</div></section>";
+      + act("att", "Attendance", "Mark who is here") + act("wbc", "Notebook classwork", "Done · working · not done") + act("lw", "Live worksheets", "Start one for the class") + act("wh", "Watch & help", "See a student's screen") + act("ml", "My lessons", "Open the slides") + act("mat", "My material", "Lessons and links for students") + act("cls", "Give XP", "Open " + nowCls) + "</div></section>";
     if (I2 && I2.clsRows && !I2.clsRows.length) h += '<section class="nd-box"><h2>No classes yet</h2><button type="button" class="nd-todo" data-ndaddcls><span><b>+ Add your first class</b><span>Its students come in by themselves</span></span></button></section>';
     if (I2 && I2.clsRows) {
       h += '<section aria-label="My classes" style="display:flex;flex-direction:column;gap:12px"><div class="nd-row" style="font-size:15px"><h2 style="margin:0;font-family:var(--f-display);font-size:20px;color:#0c2a5e">My classes</h2><button type="button" class="nd-todo" data-ndaddcls style="width:auto;padding:6px 14px;font-weight:700">+ Add class</button></div><div class="nd-cls">'
@@ -332,6 +332,7 @@
     else if (k === "lw") press("lwBtn");
     else if (k === "wh") { if (window.__openWatch) window.__openWatch(); }
     else if (k === "ml") press("mlBtn");
+    else if (k === "mat") press("matBtn");
     else if (k === "cls") { sel = "c:" + nc; openClass(nc); }
     else if (k === "shop") { sel = "v:shop"; showView("shop"); }
     else if (k.indexOf("c:") === 0) { sel = k; openClass(k.slice(2)); }
