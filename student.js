@@ -1,14 +1,14 @@
-import { shopClosedNow } from "./shopstatus.js?v=1124g";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124g";
-import { mySubjects } from "./sbdata.js?v=1124g";
-import { initWork } from "./stuwork.js?v=1124g";
-import { initMsgs } from "./stumsg.js?v=1124g";
-import { initLive } from "./livequiz.js?v=1124g";
-import { initChat } from "./chat.js?v=1124g";
-import { initFunpark } from "./funpark.js?v=1124g";
-import { startPresence, logEv } from "./presence.js?v=1124g";
-import { mountStudentTT } from "./timetable.js?v=1124g";
-import { achCard, initAch } from "./achieve.js?v=1124g";
+import { shopClosedNow } from "./shopstatus.js?v=1124h";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124h";
+import { mySubjects } from "./sbdata.js?v=1124h";
+import { initWork } from "./stuwork.js?v=1124h";
+import { initMsgs } from "./stumsg.js?v=1124h";
+import { initLive } from "./livequiz.js?v=1124h";
+import { initChat } from "./chat.js?v=1124h";
+import { initFunpark } from "./funpark.js?v=1124h";
+import { startPresence, logEv } from "./presence.js?v=1124h";
+import { mountStudentTT } from "./timetable.js?v=1124h";
+import { achCard, initAch } from "./achieve.js?v=1124h";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -144,6 +144,7 @@ function render() {
   GIRL = (typeof isGirlSt === "function" ? isGirlSt(st) : isGirlCls(st.cls));
   const items = shopList(shopCat);
   const closed = !!shopClosedNow(shopSt); lastClosed = closed;
+  { const cx0 = window.__ctx; pickSubj = cx0 && (window.__ctxs || []).length > 1 ? subjName(cx0.subject) : ""; }
   const recent = st.log.filter(e => !pickSubj || subjName(e.subj || "Maths") === pickSubj).slice(-8).reverse();
   // My subjects: one card per teacher whose class he is in; the page then shows that subject's work, material and chat
   const ctxs = window.__ctxs || [], cur = window.__ctx, curK = cur ? subjName(cur.subject) : "";
