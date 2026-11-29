@@ -23,8 +23,8 @@
 <div class="card" id="tbl" hidden></div>
 <div class="card" id="logc" hidden><div id="log"></div></div>
 <script type="module">
-import { fs, collection, rawGetDocs, whenUser, profileOf } from "./fb.js?v=1124k";
-import * as SB from "./sbdata.js?v=1124k";
+import { fs, collection, rawGetDocs, whenUser, profileOf } from "./fb.js?v=1124l";
+import * as SB from "./sbdata.js?v=1124l";
 const { COLS, setMany, peopleSet, countDocs } = SB;
 const $ = id => document.getElementById(id);
 const log = m => { const e = $("log"); e.textContent += m + "\n"; e.scrollTop = e.scrollHeight; };
@@ -94,4 +94,4 @@ else {
   if (p && p.admin === true) { $("state").innerHTML = "Signed in as the owner. Ready."; $("ctl").hidden = false; }
   else $("state").textContent = "This page is for the owner only.";
 }
-</script></main><script src="update.js"></script></body></html>
+</script></main></body></html>

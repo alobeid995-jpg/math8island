@@ -308,6 +308,23 @@
     try { var req = students.filter(function (s) { return (s.reqs || []).length; }).reduce(function (a, s) { return a + s.reqs.length; }, 0); if (req) todo.push({ k: "shop", dot: "#3d8bf0", t: req + " shop request" + (req === 1 ? "" : "s"), s: "Approve or refuse" }); } catch (e) {}
     try { var owe = students.filter(function (s) { return typeof bkOwing === "function" && bkOwing(s).length; }); if (owe.length) todo.push({ k: "books", dot: "#E0A100", t: owe.length + " notebook" + (owe.length === 1 ? "" : "s") + " still owed", s: "Notebook submission" }); } catch (e) {}
     if (I2 && I2.attention) I2.attention.slice(0, 4).forEach(function (p) { todo.push({ k: "c:" + p.st.cls, dot: "#C43E24", t: (p.st.name || "").split(" ").slice(0, 2).join(" ") + " · " + p.st.cls, s: p.reasons.join(" · ") }); });
+    // Absent today: names per class, ready to enter in the DC when the day ends
+    try {
+      var tdy = typeof todayStr === "function" ? todayStr() : "", ab = [], notTaken = [];
+      classes().forEach(function (c) {
+        var d = typeof att !== "undefined" ? att.get(tdy + "_" + c) : null, m = (d && d.m) || {}, list = students.filter(function (x) { return x.cls === c; });
+        if (!list.length) return;
+        if (!d || !Object.keys(m).length) { notTaken.push(c); return; }
+        var out = list.filter(function (x) { return m[x.id] === "a"; }).map(function (x) { return x.name; }).sort(), ins = list.filter(function (x) { return m[x.id] === "s"; }).map(function (x) { return x.name; }).sort();
+        if (out.length || ins.length) ab.push({ c: c, out: out, ins: ins });
+      });
+      var cnt = ab.reduce(function (a, g) { return a + g.out.length; }, 0);
+      window.__absText = function () { return "Absent " + tdy + "\n" + (ab.length ? ab.map(function (g) { return g.c + ": " + (g.out.length ? g.out.join(", ") : "none") + (g.ins.length ? " (absent, in school: " + g.ins.join(", ") + ")" : ""); }).join("\n") : "No absences recorded.") + (notTaken.length ? "\nRegister not taken: " + notTaken.join(", ") : ""); };
+      h += '<section class="nd-box"><h2>Absent today' + (cnt ? " · " + cnt : "") + "</h2>"
+        + (ab.length ? ab.map(function (g) { return '<div style="margin:0 0 8px"><b>' + esc(g.c) + '</b><div style="font-size:13px;line-height:1.5">' + (g.out.length ? g.out.map(esc).join("<br>") : '<span class="nd-none">no one</span>') + (g.ins.length ? '<br><span style="color:#8a6d1b">In school, not in class: ' + g.ins.map(esc).join(", ") + "</span>" : "") + "</div></div>"; }).join("") : '<p class="nd-none">' + (notTaken.length ? "No absences recorded yet." : "Everyone is here.") + "</p>")
+        + (notTaken.length ? '<p class="nd-none" style="margin:6px 0">Register not taken: ' + notTaken.map(esc).join(", ") + "</p>" : "")
+        + '<button type="button" class="nd-todo" data-ndabs style="width:auto;padding:6px 14px;font-weight:700">Copy for the DC</button></section>';
+    } catch (e) {}
     h += '<section class="nd-box"><h2>Needs you</h2>' + (todo.length ? todo.map(function (x) { return '<button type="button" class="nd-todo" data-ndt="' + esc(x.k) + '"><i style="background:' + x.dot + '"></i><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></button>"; }).join("") : '<p class="nd-none">Nothing is waiting for you. Enjoy the day.</p>') + "</section>";
     if (I2 && I2.per) {
       var sc = starCls || nowCls || (typeof cls !== "undefined" ? cls : ""), have = classes().filter(function (c) { return I2.per.some(function (p) { return p.st.cls === c; }); });
@@ -414,3 +431,6 @@
 })();
 
 document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ndaddcls]"); if (b && window.mathknClasses) window.mathknClasses.open(); });
+
+document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ndabs]"); if (!b || !window.__absText) return; var t = window.__absText(); var done = function () { b.textContent = "Copied ✓"; setTimeout(function () { b.textContent = "Copy for the DC"; }, 1800); };
+  try { navigator.clipboard.writeText(t).then(done, function () { prompt("Copy this:", t); }); } catch (x) { prompt("Copy this:", t); } });
