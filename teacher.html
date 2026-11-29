@@ -1427,7 +1427,7 @@ header.book .pi-badge { background: url(logo.svg) center/cover no-repeat !import
 </svg></div>
     <div class="pi-badge" aria-hidden="true">π</div>
     <div class="book-title">
-      <div class="eyebrow">XP and rewards for the maths classroom</div>
+      <div class="eyebrow">XP and rewards for every classroom</div>
       <div class="title-row"><h1>Student Island</h1><span class="hand" aria-label="Khalid O">Khalid O</span></div>
       <div class="formula" aria-label="Effort adds up">∑ effort = progress</div>
     </div>
@@ -1505,7 +1505,7 @@ header.book .pi-badge { background: url(logo.svg) center/cover no-repeat !import
   <section id="toolsView" hidden></section>
   <section id="dashView" hidden></section>
 
-  <footer class="endnote"><span class="formula">∴ every point counts</span><span>Student Island · XP for the maths classroom</span></footer>
+  <footer class="endnote"><span class="formula">∴ every point counts</span><span>Student Island · XP for every classroom</span></footer>
 </div>
 
 <div class="modal" id="wcModal" hidden>
@@ -3124,7 +3124,7 @@ function renderReport() {
   const d = reportData(st), lv = level(st.xp), bs = studentBadges(st);
   const rowsHTML = d.rows.length ? d.rows.slice().reverse().map(r => `<tr class="${r.kind}"><td>${r.t ? esc(fmtDT(r.t)) : "Date not recorded"}</td><td>${esc(r.label)}</td><td class="xpc">${r.kind === "shop" ? (r.xp ? (r.xp > 0 ? "+" : "") + r.xp + " (shop)" : "") : (r.xp > 0 ? "+" : "") + r.xp}</td></tr>`).join("") : `<tr><td colspan="3" class="none">Nothing recorded in this period.</td></tr>`;
   m.innerHTML = `<div class="sheet rep" role="dialog" aria-modal="true" aria-labelledby="repTitle">
-    <div class="rep-hd"><div><div class="eyebrow">XP and rewards for the maths classroom</div><h3 id="repTitle">Student report: ${esc(st.name)}</h3>
+    <div class="rep-hd"><div><div class="eyebrow">XP and rewards for every classroom</div><h3 id="repTitle">Student report: ${esc(st.name)}</h3>
       <p>Class ${esc(st.cls)} · Level ${lv} · ${st.xp} XP · Wallet ${walletOf(st)} XP · Report made ${esc(fmtD(Date.now()))}</p></div></div>
     <div class="shop-tabs noprint">${RANGES.map(([k, l]) => `<button class="shop-tab" data-act="repRange" data-r="${k}" aria-pressed="${k === reportRange}">${l}</button>`).join("")}</div>
     <p class="rep-per">Period: ${reportRange === "all" ? "all recorded entries" : RANGES.find(x => x[0] === reportRange)[1].toLowerCase() + " (from " + esc(fmtD(d.from)) + ")"}</p>
