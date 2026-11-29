@@ -2,8 +2,8 @@
 // - The owner sees the requests (Settings > Teacher requests), can change the classes, then approves or declines.
 // - An approved teacher, on his first visit, gets his classes and their students from the school list (pupils).
 //   ESU students are hidden for the subjects they do not attend; any teacher can hide or bring back any student, in his own list only.
-import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124d";
-import { setMany, shareXp, syncMyStudents, studentBase } from "./sbdata.js?v=1124d";
+import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124e";
+import { setMany, shareXp, syncMyStudents, studentBase } from "./sbdata.js?v=1124e";
 
 const $ = id => document.getElementById(id);
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -87,6 +87,12 @@ let users = [], tjMsg = "", tjBad = false;
 async function loadUsers() {
   users = (await getDocs(collection(fs, "users"))).docs.map(d => ({ uid: d.id, ...(d.data() || {}) })).filter(x => x.role === "pending" || x.role === "declined" || (x.role === "teacher" && x.subject) || (x.role === "paused" && x.subject));
   window.__joinN = users.filter(x => x.role === "pending").length;
+  // the subjects every student sees under "My subjects": Maths plus each teacher who joined
+  try {
+    const list = [{ subject: "Mathematics", teacher: "Mr. Khalid O" }].concat(users.filter(x => x.role === "teacher" && x.subject).map(x => ({ subject: String(x.subject), teacher: String(x.name || "") })));
+    const key = JSON.stringify(list);
+    if (key !== window.__subjKey) { window.__subjKey = key; await setDoc(doc(fs, "shop", "subjects"), { list }); }
+  } catch (e) { console.warn("subjects", e); }
 }
 function paintJoin(b) {
   const pend = users.filter(x => x.role === "pending").sort((a, b2) => (a.asked || 0) - (b2.asked || 0));
@@ -121,7 +127,7 @@ export async function openJoin() {
         patch = { role: "teacher", classes: ALL.filter(c => cl.includes(c)).concat(cl.filter(c => !ALL.includes(c))), approved: Date.now() };
       }
       a.disabled = true;
-      try { await updateDoc(doc(fs, "users", uid), patch); Object.assign(x, patch); window.__joinN = users.filter(y => y.role === "pending").length;
+      try { await updateDoc(doc(fs, "users", uid), patch); Object.assign(x, patch); try { await loadUsers(); } catch (er) {} window.__joinN = users.filter(y => y.role === "pending").length;
         tjMsg = patch.role === "teacher" ? "✓ " + (x.name || "Teacher") + " can log in now and will find " + patch.classes.join(", ") + "." : (x.name || "The request") + " was declined."; tjBad = false; }
       catch (er) { tjMsg = "Could not save (" + (er.code || er.message) + "). Try again."; tjBad = true; }
       paintJoin(b); try { window.render(); } catch (er) {}

@@ -1,13 +1,13 @@
-import { shopClosedNow } from "./shopstatus.js?v=1124d";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124d";
-import { initWork } from "./stuwork.js?v=1124d";
-import { initMsgs } from "./stumsg.js?v=1124d";
-import { initLive } from "./livequiz.js?v=1124d";
-import { initChat } from "./chat.js?v=1124d";
-import { initFunpark } from "./funpark.js?v=1124d";
-import { startPresence, logEv } from "./presence.js?v=1124d";
-import { mountStudentTT } from "./timetable.js?v=1124d";
-import { achCard, initAch } from "./achieve.js?v=1124d";
+import { shopClosedNow } from "./shopstatus.js?v=1124e";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124e";
+import { initWork } from "./stuwork.js?v=1124e";
+import { initMsgs } from "./stumsg.js?v=1124e";
+import { initLive } from "./livequiz.js?v=1124e";
+import { initChat } from "./chat.js?v=1124e";
+import { initFunpark } from "./funpark.js?v=1124e";
+import { startPresence, logEv } from "./presence.js?v=1124e";
+import { mountStudentTT } from "./timetable.js?v=1124e";
+import { achCard, initAch } from "./achieve.js?v=1124e";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -20,7 +20,8 @@ const validT = id => THEMES.some(t => t[0] === id);
 const PTS = ["nebula", "samurai", "crimson", "horizon", "aurora", "reef"];
 function applyPT(st) { const id = st && st.owned && st.eq ? String(st.eq.theme || "").replace(/^th-/, "") : ""; const ok = PTS.includes(id) && st.owned.includes("th-" + id); if (ok) document.documentElement.dataset.pt = id; else delete document.documentElement.dataset.pt; try { if (ok) localStorage.setItem("mi_pt", id); else localStorage.removeItem("mi_pt"); } catch {} }
 function applyTheme(id) { if (id && id !== "ocean" && validT(id)) document.documentElement.dataset.mt = id; else delete document.documentElement.dataset.mt; }
-let themeOpen = false;
+let themeOpen = false, SUBJ = [], pickSubj = "";
+const subjName = x => String(x || "").replace(/^Mathematics$/, "Maths");
 function fromDoc(snap) {
   const v = snap.data() || {};
   // XP from other subjects (their teachers add it to "xx" and list it in "ext") counts in the total and the wallet
@@ -47,6 +48,7 @@ async function start() {
   onSnapshot(doc(fs, "shop", "status"), s => { shopSt = s.exists() ? s.data() : null; render(); }, () => {});   // the owner can shut the shop
   setInterval(() => { const c = !!shopClosedNow(shopSt); if (c !== lastClosed) render(); }, 30000);
   onSnapshot(doc(fs, "shop", "girls"), s => { window.__girlIds = new Set(s.exists() && Array.isArray(s.data().ids) ? s.data().ids.map(String) : []); render(); }, () => {});   // who gets the girls' shop
+  onSnapshot(doc(fs, "shop", "subjects"), s => { SUBJ = s.exists() && Array.isArray(s.data().list) ? s.data().list : []; render(); }, () => {});   // the subjects of the teachers who joined
   onSnapshot(doc(fs, "shop", "prices"), s => { if (s.exists()) { applyPrices(s.data().prices); render(); } }, () => {});   // prices the owner sets
   onSnapshot(ref, snap => { loaded = true; me = snap.exists() ? fromDoc(snap) : null; if (me) applyTheme(validT(me.theme) ? me.theme : lsT.get()); render(); },
     e => { loaded = true; me = null; window.__loadErr = (e && e.code) || "error"; render(); });
@@ -135,8 +137,16 @@ function render() {
   GIRL = (typeof isGirlSt === "function" ? isGirlSt(st) : isGirlCls(st.cls));
   const items = shopList(shopCat);
   const closed = !!shopClosedNow(shopSt); lastClosed = closed;
-  const recent = st.log.slice(-8).reverse();
-  $("app").innerHTML = bookNotes(st) + `
+  const recent = st.log.filter(e => !pickSubj || subjName(e.subj || "Maths") === pickSubj).slice(-8).reverse();
+  // subjects: every teacher who joined the site, plus any subject the student already has XP in
+  const subs = []; SUBJ.forEach(x => { const k = subjName(x.subject); if (k && !subs.some(y => y.k === k)) subs.push({ k, t: String(x.teacher || "") }); });
+  Object.keys(st.bySubj || {}).forEach(k => { if (!subs.some(y => y.k === k)) subs.push({ k, t: "" }); });
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("si_subj_seen_" + st.id) || "null"); } catch {}
+  const fresh = Array.isArray(seen) ? subs.filter(y => !seen.includes(y.k) && y.t && y.k !== "Maths") : [];
+  const subjCard = subs.length ? `${fresh.length ? `<section class="card" style="background:#e8f6ee"><b>🎉 New on Student Island!</b>${fresh.map(y => `<div>${esc(y.t)} is here now. <b>${esc(y.k)}</b> is on the site.</div>`).join("")}<button class="ghost small" type="button" data-act="seenSubj" style="margin-top:6px">Got it</button></section>` : ""}
+    <section class="card"><h3>My subjects</h3><div class="shop-tabs">${subs.map(y => `<button class="shop-tab" type="button" data-act="subj" data-subj="${esc(y.k)}" aria-pressed="${pickSubj === y.k}">${esc(y.k)} · ${(st.bySubj || {})[y.k] || 0} XP</button>`).join("")}</div>
+      ${pickSubj ? `<p style="margin:8px 0 0">${esc(pickSubj)}${(subs.find(y => y.k === pickSubj) || {}).t ? " with " + esc(subs.find(y => y.k === pickSubj).t) : ""}: <b>${(st.bySubj || {})[pickSubj] || 0} XP</b>. Your latest ${esc(pickSubj)} XP is below.</p>` : `<p style="margin:8px 0 0;color:#5c6b86">Tap a subject to see your XP in it.</p>`}</section>` : "";
+  $("app").innerHTML = bookNotes(st) + subjCard + `
     <section class="card">
       <div class="who2">${avatarHTML(st, "xl")}<div>
         <div class="nm2">${nameHTML(st)}${titleTag(st)}</div>
@@ -154,7 +164,7 @@ function render() {
       ${shopCat === "skin" ? tierBar("tier") : ""}
       <div class="shop-grid">${items.map(it => card(st, it)).join("")}</div>`}
     </section>
-    ${Object.keys(st.bySubj || {}).length > 1 ? `<section class="card"><h3>XP by subject</h3><div class="log">${Object.entries(st.bySubj).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="ent ${n >= 0 ? "pos" : "neg"}"><span><small class="subj">${esc(k)}</small></span><span>${n > 0 ? "+" : ""}${n}</span></div>`).join("")}</div></section>` : ""}
+    
     <section class="card"><h3>My latest XP</h3>
       ${recent.length ? `<div class="log">${recent.map(e => `<div class="ent ${e.xp >= 0 ? "pos" : "neg"}"><span>${e.subj ? `<small class="subj">${esc(e.subj)}</small> ` : ""}${esc(e.title || "")}</span><span>${e.xp > 0 ? "+" : ""}${e.xp}</span></div>`).join("")}</div>` : `<div class="none">No XP yet. Earn some in class!</div>`}
     </section>`;
@@ -164,6 +174,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !me) return;
   const a = b.dataset.act, id = b.dataset.item, it = id && shopItem(id);
   if (["tier", "cat", "ask", "buy", "eq"].includes(a) && shopClosedNow(shopSt)) { confirmId = ""; render(); return; }
+  if (a === "subj") { pickSubj = pickSubj === b.dataset.subj ? "" : b.dataset.subj; render(); return; }
+  if (a === "seenSubj") { try { localStorage.setItem("si_subj_seen_" + me.id, JSON.stringify(SUBJ.map(x => subjName(x.subject)))); } catch {} render(); return; }
   if (a === "tier") { setTier(b.dataset.tier); confirmId = ""; render(); }
   if (a === "cat") { shopCat = b.dataset.cat; confirmId = ""; render(); }
   else if (a === "ask") { confirmId = id; render(); }
