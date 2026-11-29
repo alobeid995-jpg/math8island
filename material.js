@@ -1,7 +1,7 @@
 // "My material": each teacher keeps lists of lessons (one per quarter or term) and adds a link as each lesson is taught.
 // A list is one document, <base>/work/material-<id> (the folder students already read for classwork, so no new database rules).
 // Students see every lesson of every list; a lesson with links is "Available", the others are greyed as "Coming soon".
-import { getDocs, setDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1124h";
+import { getDocs, setDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1124i";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,6 +37,27 @@ export function parseTable(text) {
 }
 const mergeUnits = (base, add) => { add.forEach(u => { const m = base.find(x => x.title === u.title); if (m) m.lessons.push(...u.lessons); else base.push(u); }); return base; };
 
+let gc = null;   // the open "Post to Google Classroom" panel: { lid, courses, sel, text, draft, msg, bad, busy }
+const GC = () => window.MathknClassroom;
+function gcPanel(x) {
+  if (!GC()) return `<p class="lg-msg">Google Classroom is not available on this page.</p>`;
+  if (!GC().signedIn()) return `<div class="mt-gc"><p>Sign in once with your school Google account. Student Island only sees your class list and posts what you send.</p><button class="primary small" type="button" data-mt="gcsign">Sign in with Google</button><p class="lg-msg">${esc(gc.msg || "")}</p></div>`;
+  if (!gc.courses) return `<div class="mt-gc"><p>Loading your Google Classroom classes…</p></div>`;
+  if (!gc.courses.length) return `<div class="mt-gc"><p class="lg-msg">No active classes found in your Google Classroom.</p></div>`;
+  return `<div class="mt-gc"><b>Post to Google Classroom</b><div class="mt-cls">${gc.courses.map(c => `<label><input type="checkbox" data-gcc="${esc(c.id)}"${gc.sel.has(c.id) ? " checked" : ""}> ${esc(c.name)}${c.section ? " · " + esc(c.section) : ""}</label>`).join("")}</div>
+    <textarea class="mt-ta" id="gcText" rows="3" maxlength="1500">${esc(gc.text)}</textarea>
+    <label>When <select id="gcState"><option value="now"${gc.draft ? "" : " selected"}>Post now</option><option value="draft"${gc.draft ? " selected" : ""}>Save as draft (I will check it in Classroom first)</option></select></label>
+    <div class="mt-form"><button class="primary small" type="button" data-mt="gcgo"${gc.busy ? " disabled" : ""}>Post to ${gc.sel.size} class${gc.sel.size === 1 ? "" : "es"}</button><button class="ghost small" type="button" data-mt="gcx">Close</button></div>
+    <p class="lg-msg${gc.bad ? " bad" : ""}">${gc.msg || ""}</p></div>`;
+}
+async function gcLoad(x) {
+  const l = L(); try {
+    gc.courses = await GC().listCourses();
+    const want = (l && l.classes || []).map(c => String(c).toUpperCase());
+    gc.sel = new Set(gc.courses.filter(c => want.some(w => (c.name + " " + c.section).toUpperCase().includes(w))).map(c => c.id));
+  } catch (e) { gc.courses = []; gc.msg = esc(e.message); gc.bad = true; }
+  render();
+}
 let lists = [], cur = "", adding = "", addUnit = "", msg = "", draft = { name: "", text: "", classes: null };
 const modal = document.createElement("div");
 modal.className = "modal"; modal.id = "matModal"; modal.hidden = true;
@@ -87,8 +108,9 @@ function render() {
       const K = x.links || [];
       return `<div class="mt-row${K.length ? "" : " soon"}" data-row="${esc(x.id)}"><div class="mt-h"><span class="mt-grip" data-grip="${esc(x.id)}" role="button" aria-label="Drag to move this lesson" title="Drag to move this lesson">⠿</span><span class="mt-code">${esc(x.code)}</span><b>${esc(x.title)}</b><span class="mt-chip${K.length ? " ok" : ""}">${K.length ? "Available" : "Coming soon"}</span></div>
         ${K.length ? `<div class="mt-links">${K.map((k, i) => `<span class="mt-link"><a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a><button class="mt-x" type="button" data-mt="rmlink" data-l="${esc(x.id)}" data-i="${i}" aria-label="Remove link">✕</button></span>`).join("")}</div>` : ""}
+        ${gc && gc.lid === x.id ? gcPanel(x) : ""}
         ${adding === x.id ? `<div class="mt-form"><input id="mtLabel" placeholder="Name (Slides, Worksheet…)" maxlength="40"><input id="mtUrl" placeholder="Paste the link" inputmode="url"><button class="primary small" type="button" data-mt="savelink" data-l="${esc(x.id)}">Add</button><button class="ghost small" type="button" data-mt="cancel">Cancel</button></div>`
-          : `<div class="mt-form"><button class="ghost small" type="button" data-mt="addlink" data-l="${esc(x.id)}">+ Add link</button><button class="ghost small" type="button" data-mt="rmlesson" data-l="${esc(x.id)}">Remove lesson</button><button class="ghost small" type="button" data-mt="up" data-l="${esc(x.id)}" aria-label="Move up">▲</button><button class="ghost small" type="button" data-mt="down" data-l="${esc(x.id)}" aria-label="Move down">▼</button></div>`}</div>`; }).join("")}
+          : `<div class="mt-form"><button class="ghost small" type="button" data-mt="addlink" data-l="${esc(x.id)}">+ Add link</button>${K.length ? `<button class="ghost small" type="button" data-mt="gc" data-l="${esc(x.id)}">Post to Google Classroom</button>` : ""}<button class="ghost small" type="button" data-mt="rmlesson" data-l="${esc(x.id)}">Remove lesson</button><button class="ghost small" type="button" data-mt="up" data-l="${esc(x.id)}" aria-label="Move up">▲</button><button class="ghost small" type="button" data-mt="down" data-l="${esc(x.id)}" aria-label="Move down">▼</button></div>`}</div>`; }).join("")}
       ${addUnit === u.id ? `<div class="mt-form"><input id="mtCode" placeholder="Number (e.g. 4.4)" maxlength="8" style="flex:0 1 120px"><input id="mtTitle" placeholder="Lesson name" maxlength="80"><button class="primary small" type="button" data-mt="savelesson" data-u="${esc(u.id)}">Add lesson</button><button class="ghost small" type="button" data-mt="cancel">Cancel</button></div>` : `<button class="ghost small" type="button" data-mt="addlesson" data-u="${esc(u.id)}">+ Add lesson to this unit</button>`}`).join("")}
     <h4 class="mt-unit">Add more units and lessons</h4>
     <textarea class="mt-ta" id="mtMore" placeholder="Paste more units and lessons here."></textarea>
@@ -119,6 +141,23 @@ document.addEventListener("click", async e => {
   }
   if (a === "rename") { const t = prompt("New name for this list", (lists.find(y => y.id === b.dataset.id) || {}).title || ""); const li = lists.find(y => y.id === b.dataset.id); if (li && t && t.trim()) { li.title = t.trim().slice(0, 60); await commit(li, "Renamed."); } return; }
   if (a === "deletelist") { const li = lists.find(y => y.id === b.dataset.id); if (!li || !confirm('Delete "' + li.title + '" and all its links? Students will no longer see it.')) return; try { await deleteDoc(bdoc("work", li.id)); lists = lists.filter(y => y.id !== li.id); msg = "Deleted."; } catch (er) { msg = "Could not delete (" + (er.code || er.message) + ")."; } render(); return; }
+  if (a === "gc" && x) {
+    if (gc && gc.lid === x.id) { gc = null; render(); return; }
+    gc = { lid: x.id, courses: null, sel: new Set(), text: "New lesson: " + (x.code ? x.code + " " : "") + x.title, draft: false, msg: "", bad: false, busy: false }; render();
+    if (GC() && GC().signedIn()) gcLoad(x); return;
+  }
+  if (a === "gcx") { gc = null; render(); return; }
+  if (a === "gcsign" && gc) { gc.msg = "Waiting for Google…"; render(); try { await GC().getToken(); gc.msg = ""; render(); gcLoad(x); } catch (er) { gc.msg = esc(er.message); gc.bad = true; render(); } return; }
+  if (a === "gcgo" && gc) {
+    const lesson = (find(gc.lid)[1]) || {}, links = lesson.links || [], t = $("gcText"), st = $("gcState"); if (t) gc.text = t.value.trim(); if (st) gc.draft = st.value === "draft";
+    if (!gc.sel.size) { gc.msg = "Tick at least one class."; gc.bad = true; render(); return; }
+    if (!links.length) { gc.msg = "This lesson has no link yet."; gc.bad = true; render(); return; }
+    gc.busy = true; gc.bad = false; const names = []; let done = 0, fail = "";
+    try { await GC().getToken(); } catch (er) { gc.busy = false; gc.msg = esc(er.message); gc.bad = true; render(); return; }
+    for (const id of [...gc.sel]) { const c = gc.courses.find(y => y.id === id); gc.msg = "Posting to " + esc(c ? c.name : id) + "…"; render();
+      try { await GC().announceLinks(id, gc.text, links, gc.draft); done++; } catch (er) { fail = (c ? c.name + ": " : "") + er.message; break; } }
+    gc.busy = false; gc.bad = !!fail; gc.msg = fail ? esc(fail) + (done ? " (" + done + " posted before that.)" : "") : (gc.draft ? "Saved as a draft in " : "Posted to ") + "<b>" + done + "</b> class" + (done === 1 ? "" : "es") + "."; render(); return;
+  }
   if (!l) return;
   if (a === "addlink") { adding = b.dataset.l; render(); const i = $("mtLabel"); if (i) i.focus(); return; }
   if (a === "cancel") { adding = ""; addUnit = ""; render(); return; }
@@ -147,6 +186,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", async e => {
+  const g = e.target.closest && e.target.closest("[data-gcc]"); if (g && gc) { g.checked ? gc.sel.add(g.dataset.gcc) : gc.sel.delete(g.dataset.gcc); const t = $("gcText"); if (t) gc.text = t.value; render(); return; }
   const n = e.target.closest && e.target.closest("[data-mtnew]"); if (n) { const k = n.dataset.mtnew; draft.classes = n.checked ? [...new Set([...draft.classes, k])] : draft.classes.filter(y => y !== k); return; }
   const c = e.target.closest && e.target.closest("[data-mtcls]"), l = L(); if (!c || !l) return;
   const k = c.dataset.mtcls; l.classes = c.checked ? [...new Set([...l.classes, k])] : l.classes.filter(y => y !== k);
@@ -196,7 +236,7 @@ document.addEventListener("pointerup", () => endDrag(true));
 document.addEventListener("pointercancel", () => endDrag(false));
 
 export async function openMaterial() {
-  modal.hidden = false; $("matBody").innerHTML = "<p>Loading…</p>"; cur = ""; adding = ""; addUnit = ""; msg = "";
+  gc = null; modal.hidden = false; $("matBody").innerHTML = "<p>Loading…</p>"; cur = ""; adding = ""; addUnit = ""; msg = "";
   try { await load(); } catch (e) { $("matBody").innerHTML = `<p class="lg-msg">Could not load (${esc(e.code || e.message)}).</p><button class="ghost" data-mt="close">Close</button>`; return; }
   render();
 }
