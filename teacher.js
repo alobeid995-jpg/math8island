@@ -1,27 +1,27 @@
-import { liveScope } from "./liveworks.js?v=1124c";
+import { liveScope } from "./liveworks.js?v=1124d";
 import { onSnapshot, changeEmail, auth, fs, firebaseConfig, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, setBase, bcol, bdoc, signOut, whenUser, profileOf, emailFor, pinKey,
-  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1124c";
-import { db } from "./fbdb.js?v=1124c";
-import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1124c";
-import { downloadBackup } from "./backupxl.js?v=1124c";
-import { openMail, sendRaw } from "./mailer.js?v=1124c";
-import { startUsage } from "./usage.js?v=1124c";
-import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1124c";
-import { openWork, gradeData } from "./teacherwork.js?v=1124c";
-import "./lessonxp.js?v=1124c";
-import { openProgress } from "./progress.js?v=1124c";
-import { openMaterial } from "./material.js?v=1124c";
-import { openLiveWs } from "./liveteacher.js?v=1124c";
-import { openFunpark } from "./fpteacher.js?v=1124c";
-import { openCoconut } from "./coconut.js?v=1124c";
-import { hasFeature, hideCss } from "./features.js?v=1124c";
-import { xpAllowed } from "./ownerpin.js?v=1124c";
+  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1124d";
+import { db } from "./fbdb.js?v=1124d";
+import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1124d";
+import { downloadBackup } from "./backupxl.js?v=1124d";
+import { openMail, sendRaw } from "./mailer.js?v=1124d";
+import { startUsage } from "./usage.js?v=1124d";
+import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1124d";
+import { openWork, gradeData } from "./teacherwork.js?v=1124d";
+import "./lessonxp.js?v=1124d";
+import { openProgress } from "./progress.js?v=1124d";
+import { openMaterial } from "./material.js?v=1124d";
+import { openLiveWs } from "./liveteacher.js?v=1124d";
+import { openFunpark } from "./fpteacher.js?v=1124d";
+import { openCoconut } from "./coconut.js?v=1124d";
+import { hasFeature, hideCss } from "./features.js?v=1124d";
+import { xpAllowed } from "./ownerpin.js?v=1124d";
 window.xpGate = n => xpAllowed(n); window.wkGradeData = gradeData; window.mailSend = sendRaw;
-import { initChat } from "./chat.js?v=1124c";
-import { openLive } from "./live.js?v=1124c";
-import { openInbox } from "./inbox.js?v=1124c";
-import "./school.js?v=1124c";
-import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1124c";
+import { initChat } from "./chat.js?v=1124d";
+import { openLive } from "./live.js?v=1124d";
+import { openInbox } from "./inbox.js?v=1124d";
+import "./school.js?v=1124d";
+import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1124d";
 
 const $ = id => document.getElementById(id);
 const esc2 = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -74,6 +74,7 @@ const DEFAULT_CLASSES = ["8B", "8Y", "8M", "8S"];
   const [mS, sS, pS, gS] = await Promise.all([getDoc(bdoc("meta", "classes")).catch(() => null), getDocs(bcol("students")).catch(() => null), getDoc(doc(fs, "shop", "prices")).catch(() => null), getDoc(doc(fs, "shop", "girls")).catch(() => null)]);
   window.__girlIds = new Set(gS && gS.exists() && Array.isArray(gS.data().ids) ? gS.data().ids.map(String) : []);   // who gets the girls' shop (school IDs)
   if (mS && mS.exists()) list = (mS.data().list || []).slice(); else if (ADMIN) list = DEFAULT_CLASSES.slice();
+  if (!ADMIN && Array.isArray(p.classes)) p.classes.forEach(c => { if (typeof c === "string" && c && !list.includes(c)) list.push(c); });   // classes he signed up with always show, even with no students yet
   if (sS) sS.docs.forEach(d => { const c = d.data().cls; if (c && !list.includes(c)) list.push(c); });   // never hide a class that has students
   window.__pricesSnap = pS;
   CLASSES.splice(0, CLASSES.length, ...list);

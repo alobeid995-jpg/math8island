@@ -2,8 +2,8 @@
 // - The owner sees the requests (Settings > Teacher requests), can change the classes, then approves or declines.
 // - An approved teacher, on his first visit, gets his classes and their students from the school list (pupils).
 //   ESU students are hidden for the subjects they do not attend; any teacher can hide or bring back any student, in his own list only.
-import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124c";
-import { setMany, shareXp, syncMyStudents, studentBase } from "./sbdata.js?v=1124c";
+import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124d";
+import { setMany, shareXp, syncMyStudents, studentBase } from "./sbdata.js?v=1124d";
 
 const $ = id => document.getElementById(id);
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -41,7 +41,7 @@ export async function firstSetup(uid, p) {
   const now = Date.now();
   await setMany(pupils.map(x => ({ path: "teachers/" + uid + "/students/" + sidOf(x.id), data: {
     name: x.name, cls: x.cls, enrollment: x.id, prog: x.prog || "", subj: subject, hidden: hiddenFor(subject, x.prog || ""), xp: 0, log: [], hist: [], createdAt: now, bonusWeek: typeof weekKey === "function" ? weekKey() : "" } })), true);
-  const list = ALL.filter(c => want.has(c));
+  const list = ALL.filter(c => want.has(c)).concat([...want].filter(c => !ALL.includes(c)));
   await setDoc(bdoc("meta", "classes"), { list });
   try { const pr = await getDoc(bdoc("settings", "profile")); if (!pr.exists() || !pr.data().name) await setDoc(bdoc("settings", "profile"), { name: String(p.name || "").slice(0, 40) }); } catch (e) {}
   await setDoc(bdoc("settings", "setup"), { done: now, subject, classes: list, students: pupils.length });
@@ -97,7 +97,8 @@ function paintJoin(b) {
     <h3 style="margin:14px 0 4px">Waiting for you (${pend.length})</h3>
     ${pend.length ? pend.map(x => `<div class="tj-card" data-uid="${E(x.uid)}"><h3>${E(x.name || "No name")}</h3>
       <p class="who">${E(x.email || "")} · ${E(x.subject || "No subject")} · asked ${E(when(x.asked))}</p>
-      <div class="tj-chips" aria-label="Classes">${ALL.map(c => `<label><input type="checkbox" value="${c}"${(x.classes || []).includes(c) ? " checked" : ""}><span>${c}</span></label>`).join("")}</div>
+      <div class="tj-chips" aria-label="Classes">${ALL.concat((x.classes || []).filter(c => !ALL.includes(c))).map(c => `<label><input type="checkbox" value="${E(c)}"${(x.classes || []).includes(c) ? " checked" : ""}><span>${E(c)}</span></label>`).join("")}</div>
+      <p style="margin:0 0 10px"><input class="tj-oth" placeholder="Other classes, e.g. 9A, 10C" maxlength="60" style="padding:7px 10px;border:1.5px solid #d6e2f6;border-radius:10px;width:230px"></p>
       <div class="tj-acts"><button class="primary" type="button" data-tj="ok">Approve</button><button class="ghost" type="button" data-tj="no">Decline</button></div></div>`).join("")
       : '<p class="tj-none">No requests right now.</p>'}
     ${done.length ? `<h3 style="margin:18px 0 4px">Teachers who joined this way</h3><div class="tj-card">${done.map(x => `<div class="tj-row"><span><b>${E(x.name || "")}</b> · ${E(x.subject || "")}<br><small>${E((x.classes || []).join(", "))}</small></span>
@@ -114,9 +115,10 @@ export async function openJoin() {
       let patch;
       if (a.dataset.tj === "no") { if (!confirm("Decline " + (x.name || "this request") + "?")) return; patch = { role: "declined" }; }
       else {
-        const cl = a.dataset.tj === "re" ? (x.classes || []) : [...card.querySelectorAll("input:checked")].map(i => i.value);
+        let cl = a.dataset.tj === "re" ? (x.classes || []) : [...card.querySelectorAll(".tj-chips input:checked")].map(i => i.value);
+        if (a.dataset.tj !== "re") { const o = card.querySelector(".tj-oth"); String(o ? o.value : "").toUpperCase().split(/[,;\s]+/).filter(c => /^[A-Z0-9][A-Z0-9-]{0,7}$/.test(c)).forEach(c => { if (!cl.includes(c)) cl.push(c); }); }
         if (!cl.length) { tjMsg = "Tick at least one class first."; tjBad = true; return paintJoin(b); }
-        patch = { role: "teacher", classes: ALL.filter(c => cl.includes(c)), approved: Date.now() };
+        patch = { role: "teacher", classes: ALL.filter(c => cl.includes(c)).concat(cl.filter(c => !ALL.includes(c))), approved: Date.now() };
       }
       a.disabled = true;
       try { await updateDoc(doc(fs, "users", uid), patch); Object.assign(x, patch); window.__joinN = users.filter(y => y.role === "pending").length;

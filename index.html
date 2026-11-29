@@ -152,7 +152,9 @@ select{width:100%;font:400 16px var(--f-b);padding:13px 14px;border:1.5px solid 
       <select id="subj"><option value="">Choose your subject</option><option>Mathematics</option><option>Science</option><option>English</option><option>Arabic</option><option>Islamic Studies</option><option>Social Studies</option><option>Citizenship</option><option>ICT</option><option>Physical Education</option><option>Art</option><option>French</option><option>Quran</option><option>Other</option></select>
       <fieldset class="q"><legend>Your classes</legend>
         <div class="chips" id="clsPick"><div class="row"><label><input type="checkbox" value="6B"><span>6B</span></label><label><input type="checkbox" value="6M"><span>6M</span></label><label><input type="checkbox" value="6S"><span>6S</span></label><label><input type="checkbox" value="6Y"><span>6Y</span></label></div><div class="row"><label><input type="checkbox" value="7B"><span>7B</span></label><label><input type="checkbox" value="7M"><span>7M</span></label><label><input type="checkbox" value="7S"><span>7S</span></label><label><input type="checkbox" value="7Y"><span>7Y</span></label></div><div class="row"><label><input type="checkbox" value="8B"><span>8B</span></label><label><input type="checkbox" value="8M"><span>8M</span></label><label><input type="checkbox" value="8S"><span>8S</span></label><label><input type="checkbox" value="8Y"><span>8Y</span></label></div></div>
-        <p class="hint">Middle School boys. Tick every class you teach; you get its students once Mr. Khalid approves you.</p></fieldset>
+        <label for="clsOther" style="margin-top:10px">Other classes (not in the list above)</label>
+        <input id="clsOther" maxlength="60" placeholder="e.g. 9A, 10C, 5B" autocomplete="off">
+        <p class="hint">Tick every class you teach. If it is not in the list, type it above, separated by commas. Students of a school class come in by themselves once Mr. Khalid approves you.</p></fieldset>
     </div>
     <button class="go" type="submit" id="goT">Log in</button>
     <button type="button" id="forgotT" class="link">Forgot password?</button>
@@ -166,8 +168,8 @@ select{width:100%;font:400 16px var(--f-b);padding:13px 14px;border:1.5px solid 
 </div>
 
 <script type="module">
-import { resetPassword, auth, fs, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, emailFor, loginVersion, profileOf, whenUser, friendlyError } from "./fb.js?v=1124c";
-import { requestTeacher } from "./sbdata.js?v=1124c";
+import { resetPassword, auth, fs, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, emailFor, loginVersion, profileOf, whenUser, friendlyError } from "./fb.js?v=1124d";
+import { requestTeacher } from "./sbdata.js?v=1124d";
 const $ = id => document.getElementById(id);
 let creating = false;
 const showErr = m => { $("err").textContent = m; $("err").hidden = !m; };
@@ -210,6 +212,9 @@ $("fT").onsubmit = async e => {
     if (creating) {
       const fn = $("fn").value.trim(), ln = $("ln").value.trim(), em = $("em").value.trim(), his = (document.querySelector('input[name="his"]:checked') || {}).value,
         subj = $("subj").value, picked = [...document.querySelectorAll("#clsPick input:checked")].map(x => x.value);
+      const others = String($("clsOther").value || "").toUpperCase().split(/[,;\s]+/).filter(Boolean);
+      if (others.some(c => !/^[A-Z0-9][A-Z0-9-]{0,7}$/.test(c))) { showErr("Write other classes with letters, numbers and a dash only, like 9A, 10C."); b.disabled = false; return; }
+      others.forEach(c => { if (!picked.includes(c)) picked.push(c); });
       const bad = !fn || !ln ? "Type your first and last name." : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? "Type your school email address." : $("pw").value.length < 6 ? "Choose a password of at least 6 characters."
         : !his ? "Answer the question: are you a teacher at Hawar International School?" : his !== "y" ? "This sign-up is only for teachers at Hawar International School." : !subj ? "Choose your subject." : !picked.length ? "Tick at least one class." : "";
       if (bad) { showErr(bad); b.disabled = false; return; }
