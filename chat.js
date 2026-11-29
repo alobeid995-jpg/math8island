@@ -2,7 +2,7 @@
 // it opens a Facebook-style panel: people and groups with avatars, the last message and an unread mark, then the conversation.
 // 1:1 messages: <base>/msgs (sid, name, cls, from, text, at, tread).  Groups (made by the teacher only): <base>/groups {name, members[], created}
 // and <base>/gmsgs {gid, to[] (members), sid, name, cls, from, text, at, a, e}. Everything is live (onSnapshot).
-import { fs, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, bcol, bdoc } from "./fb.js?v=1124f";
+import { fs, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, bcol, bdoc } from "./fb.js?v=1124g";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -67,7 +67,9 @@ function convs() {
       out.push({ id: "dm:" + sid, kind: "dm", title: st.name || sid, sub: st.cls || "", av: `<span class="ch-av">${av(st)}</span>`, last, un: dmUnread(sid) }); });
   } else {
     const l = dmMsgs(P.sid), last = l[l.length - 1];
-    out.push({ id: "dm:" + P.sid, kind: "dm", title: "My teacher", sub: "", av: tAv, last, un: dmUnread(P.sid) });
+    const cx = window.__ctx, others = (window.__ctxs || []).filter(c => !cx || c.tid !== cx.tid), nm = c => String(c.subject || "").replace(/^Mathematics$/, "Maths");
+    out.push({ id: "dm:" + P.sid, kind: "dm", title: cx && cx.teacher ? cx.teacher : "My teacher", sub: cx ? nm(cx) : "", av: tAv, last, un: dmUnread(P.sid) });
+    others.forEach(c => out.push({ id: "ctx:" + c.tid, kind: "ctx", title: c.teacher || "Teacher", sub: nm(c), av: tAv, last: null, un: 0 }));
   }
   groups.forEach(g => { const l = gMsgs(g.id), last = l[l.length - 1]; out.push({ id: "g:" + g.id, kind: "grp", title: g.name, sub: (g.members || []).length + " people", av: `<span class="ch-grp">👥</span>`, last, un: gUnread(g.id), g }); });
   return out.sort((a, b) => ((b.last && b.last.at) || 0) - ((a.last && a.last.at) || 0) || a.title.localeCompare(b.title));
@@ -153,6 +155,7 @@ async function onClick(e) {
   const a = b.dataset.ch; info = "";
   if (a === "x") { open = false; return paint(); }
   if (a === "back") { view = "list"; sel = ""; return paint(); }
+  if (a === "open" && String(b.dataset.id).startsWith("ctx:")) { try { localStorage.setItem("si_ctx_" + window.__ctxKey, b.dataset.id.slice(4)); localStorage.setItem("si_chat_open", "1"); } catch {} location.reload(); return; }
   if (a === "open") { sel = b.dataset.id; view = "thread"; await markRead(sel); return paint(); }
   if (a === "new") { view = "new"; cls = ""; return paint(); }
   if (a === "dm") { sel = "dm:" + b.dataset.sid; view = "thread"; await markRead(sel); return paint(); }
@@ -189,6 +192,7 @@ export async function initChat(r, profile, getMeFn) {
   dock = document.createElement("button"); dock.id = "chDock"; dock.type = "button"; dock.innerHTML = `💬 Chat <b hidden></b>`;
   panel = document.createElement("div"); panel.id = "chPanel"; panel.hidden = true; document.body.append(dock, panel);
   dock.onclick = () => { open = true; view = "list"; paint(); };
+  try { if (role === "student" && localStorage.getItem("si_chat_open")) { localStorage.removeItem("si_chat_open"); open = true; sel = "dm:" + P.sid; view = "thread"; setTimeout(paint, 600); } } catch {}
   panel.addEventListener("click", onClick);
   panel.addEventListener("change", e => { if (e.target.id === "chCls") { cls = e.target.value; paint(); } });
   panel.addEventListener("input", e => { if (e.target.id === "chGn") gname = e.target.value; });

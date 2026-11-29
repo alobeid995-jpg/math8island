@@ -169,6 +169,7 @@ export async function requestTeacher(r) {
 }
 
 // XP a teacher gives in his subject goes to the student's shared account too (the database checks it is his student)
+export async function mySubjects() { return await call("rpc/my_subjects", { method: "POST", body: "{}" }); }
 export async function syncMyStudents() { return await call("rpc/sync_my_students", { method: "POST", body: "{}" }); }
 export async function studentBase(ids) { return await call("rpc/student_base", { method: "POST", body: JSON.stringify({ ids: ids.map(String) }) }); }
 export async function shareXp(sid, adds, dels) {

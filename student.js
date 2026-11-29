@@ -1,13 +1,14 @@
-import { shopClosedNow } from "./shopstatus.js?v=1124f";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124f";
-import { initWork } from "./stuwork.js?v=1124f";
-import { initMsgs } from "./stumsg.js?v=1124f";
-import { initLive } from "./livequiz.js?v=1124f";
-import { initChat } from "./chat.js?v=1124f";
-import { initFunpark } from "./funpark.js?v=1124f";
-import { startPresence, logEv } from "./presence.js?v=1124f";
-import { mountStudentTT } from "./timetable.js?v=1124f";
-import { achCard, initAch } from "./achieve.js?v=1124f";
+import { shopClosedNow } from "./shopstatus.js?v=1124g";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124g";
+import { mySubjects } from "./sbdata.js?v=1124g";
+import { initWork } from "./stuwork.js?v=1124g";
+import { initMsgs } from "./stumsg.js?v=1124g";
+import { initLive } from "./livequiz.js?v=1124g";
+import { initChat } from "./chat.js?v=1124g";
+import { initFunpark } from "./funpark.js?v=1124g";
+import { startPresence, logEv } from "./presence.js?v=1124g";
+import { mountStudentTT } from "./timetable.js?v=1124g";
+import { achCard, initAch } from "./achieve.js?v=1124g";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -54,11 +55,17 @@ async function start() {
     e => { loaded = true; me = null; window.__loadErr = (e && e.code) || "error"; render(); });
   mountStudentTT(() => (me && me.cls) || "");
   initAch(() => render(), () => me);
-  initWork(p, () => me, toast).catch(() => {});
-  initMsgs(p, () => me).catch(() => {});
+  // every teacher whose class he is in is a subject; the page shows one subject at a time (work, material, chat), picked in "My subjects"
+  let ctxs = []; try { ctxs = (await mySubjects()) || []; } catch (e) { console.warn("subjects", e); }
+  let want = ""; try { want = localStorage.getItem("si_ctx_" + p.sid) || ""; } catch {}
+  const ctx = ctxs.find(c => c.tid === want) || ctxs.find(c => c.prim) || null;
+  window.__ctxs = ctxs; window.__ctx = ctx; window.__ctxKey = p.sid; render();
+  const sw = !!(ctx && !ctx.prim), pw = sw ? { ...p, tid: ctx.tid, sid: ctx.sid, cls: ctx.cls } : p, meW = () => (me && sw ? { ...me, cls: ctx.cls } : me);
+  initWork(pw, meW, toast).catch(() => {});
+  initMsgs(pw, meW).catch(() => {});
   initLive(p, () => me).catch(() => {});
   initFunpark(p, () => me).catch(() => {});
-  initChat("student", p, () => me).catch(() => {});
+  initChat("student", pw, meW).catch(() => {});
   startPresence(u, p, () => me).catch(() => {});
 }
 
@@ -138,14 +145,16 @@ function render() {
   const items = shopList(shopCat);
   const closed = !!shopClosedNow(shopSt); lastClosed = closed;
   const recent = st.log.filter(e => !pickSubj || subjName(e.subj || "Maths") === pickSubj).slice(-8).reverse();
-  // subjects: every teacher who joined the site, plus any subject the student already has XP in
-  const subs = []; SUBJ.forEach(x => { const k = subjName(x.subject); if (k && !subs.some(y => y.k === k)) subs.push({ k, t: String(x.teacher || "") }); });
-  Object.keys(st.bySubj || {}).forEach(k => { if (!subs.some(y => y.k === k)) subs.push({ k, t: "" }); });
-  let seen = []; try { seen = JSON.parse(localStorage.getItem("si_subj_seen_" + st.id) || "null"); } catch {}
-  const fresh = Array.isArray(seen) ? subs.filter(y => !seen.includes(y.k) && y.t && y.k !== "Maths") : [];
-  const subjCard = subs.length ? `${fresh.length ? `<section class="card" style="background:#e8f6ee"><b>🎉 New on Student Island!</b>${fresh.map(y => `<div>${esc(y.t)} is here now. <b>${esc(y.k)}</b> is on the site.</div>`).join("")}<button class="ghost small" type="button" data-act="seenSubj" style="margin-top:6px">Got it</button></section>` : ""}
-    <section class="card"><h3>My subjects</h3><div class="shop-tabs">${subs.map(y => `<button class="shop-tab" type="button" data-act="subj" data-subj="${esc(y.k)}" aria-pressed="${pickSubj === y.k}">${esc(y.k)} · ${(st.bySubj || {})[y.k] || 0} XP</button>`).join("")}</div>
-      ${pickSubj ? `<p style="margin:8px 0 0">${esc(pickSubj)}${(subs.find(y => y.k === pickSubj) || {}).t ? " with " + esc(subs.find(y => y.k === pickSubj).t) : ""}: <b>${(st.bySubj || {})[pickSubj] || 0} XP</b>. Your latest ${esc(pickSubj)} XP is below.</p>` : `<p style="margin:8px 0 0;color:#5c6b86">Tap a subject to see your XP in it.</p>`}</section>` : "";
+  // My subjects: one card per teacher whose class he is in; the page then shows that subject's work, material and chat
+  const ctxs = window.__ctxs || [], cur = window.__ctx, curK = cur ? subjName(cur.subject) : "";
+  const ICON = { Maths: "🧮", Science: "🔬", English: "📖", Arabic: "🌙", "Islamic Studies": "🕌", Social: "🌍", ICT: "💻", "Physical Education": "⚽", Art: "🎨" };
+  if (cur && ctxs.length > 1) pickSubj = curK; else pickSubj = "";
+  let seen = null; try { seen = JSON.parse(localStorage.getItem("si_ctx_seen_" + st.id) || "null"); } catch {}
+  const fresh = ctxs.filter(c => !c.prim && !(Array.isArray(seen) ? seen : []).includes(c.tid + "|" + c.subject));
+  const subjCard = ctxs.length ? `${fresh.length ? `<section class="card sj-new"><b>🎉 New on Student Island!</b>${fresh.map(c => `<div>${esc(c.teacher || "A teacher")} is here now. <b>${esc(subjName(c.subject))}</b> is on your page.</div>`).join("")}<button class="ghost small" type="button" data-act="seenSubj">Got it</button></section>` : ""}
+    <section class="card sj-box"><h3>My subjects</h3><div class="sj-grid">${ctxs.map((c, i) => { const k = subjName(c.subject), on = cur && c.tid === cur.tid;
+      return `<button type="button" class="sj${on ? " on" : ""}" data-act="ctx" data-tid="${esc(c.tid)}" aria-pressed="${on}"><span class="sj-ic">${ICON[k] || "📚"}</span><span class="sj-t"><b>${esc(k)}</b><small>${esc(c.teacher || "")}</small></span><span class="sj-xp">${(st.bySubj || {})[k] || 0}<small>XP</small></span></button>`; }).join("")}</div>
+      ${cur ? `<p class="sj-now">Showing <b>${esc(curK)}</b>${cur.teacher ? " with " + esc(cur.teacher) : ""}. Your work, material and chat below are from this teacher.</p>` : ""}</section>` : "";
   $("app").innerHTML = bookNotes(st) + `
     <section class="card">
       <div class="who2">${avatarHTML(st, "xl")}<div>
@@ -166,7 +175,7 @@ function render() {
       <div class="shop-grid">${items.map(it => card(st, it)).join("")}</div>`}
     </section>
     
-    <section class="card"><h3>My latest XP</h3>
+    <section class="card"><h3>My latest XP${pickSubj ? " · " + esc(pickSubj) : ""}</h3>
       ${recent.length ? `<div class="log">${recent.map(e => `<div class="ent ${e.xp >= 0 ? "pos" : "neg"}"><span>${e.subj ? `<small class="subj">${esc(e.subj)}</small> ` : ""}${esc(e.title || "")}</span><span>${e.xp > 0 ? "+" : ""}${e.xp}</span></div>`).join("")}</div>` : `<div class="none">No XP yet. Earn some in class!</div>`}
     </section>`;
 }
@@ -175,8 +184,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !me) return;
   const a = b.dataset.act, id = b.dataset.item, it = id && shopItem(id);
   if (["tier", "cat", "ask", "buy", "eq"].includes(a) && shopClosedNow(shopSt)) { confirmId = ""; render(); return; }
-  if (a === "subj") { pickSubj = pickSubj === b.dataset.subj ? "" : b.dataset.subj; render(); return; }
-  if (a === "seenSubj") { try { localStorage.setItem("si_subj_seen_" + me.id, JSON.stringify(SUBJ.map(x => subjName(x.subject)))); } catch {} render(); return; }
+  if (a === "ctx") { try { localStorage.setItem("si_ctx_" + window.__ctxKey, b.dataset.tid); } catch {} location.reload(); return; }
+  if (a === "seenSubj") { try { localStorage.setItem("si_ctx_seen_" + me.id, JSON.stringify((window.__ctxs || []).map(c => c.tid + "|" + c.subject))); } catch {} render(); return; }
   if (a === "tier") { setTier(b.dataset.tier); confirmId = ""; render(); }
   if (a === "cat") { shopCat = b.dataset.cat; confirmId = ""; render(); }
   else if (a === "ask") { confirmId = id; render(); }
@@ -200,3 +209,12 @@ $("outBtn").onclick = async () => { await signOut(auth); location.href = "index.
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2600); }
 render();
 start();
+
+{ const css = document.createElement("style"); css.textContent = `
+.sj-box h3{margin:0 0 10px}.sj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.sj{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:2px solid #d6e2f6;border-radius:16px;background:#fff;color:#0c2a5e;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.sj:hover{transform:translateY(-2px)}.sj.on{border-color:#1f5bbd;background:#eaf2ff;box-shadow:0 4px 14px rgba(31,91,189,.22)}
+.sj-ic{font-size:28px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#f1f6ff;flex:none}.sj.on .sj-ic{background:#fff}
+.sj-t{display:grid;min-width:0;flex:1}.sj-t b{font-size:16px}.sj-t small{color:#5c6b86;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sj-xp{font-weight:800;font-size:18px;text-align:right;line-height:1}.sj-xp small{display:block;font-size:10px;color:#5c6b86;font-weight:600}
+.sj-now{margin:10px 0 0;color:#2a3a5c;font-size:13px}.sj-new{background:#e8f6ee;display:grid;gap:4px}`; document.head.appendChild(css); }
