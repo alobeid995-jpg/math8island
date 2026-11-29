@@ -1,7 +1,7 @@
 // "My material": each teacher keeps lists of lessons (one per quarter or term) and adds a link as each lesson is taught.
 // A list is one document, <base>/work/material-<id> (the folder students already read for classwork, so no new database rules).
 // Students see every lesson of every list; a lesson with links is "Available", the others are greyed as "Coming soon".
-import { getDocs, setDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1124i";
+import { getDocs, setDoc, updateDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1124j";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,6 +37,22 @@ export function parseTable(text) {
 }
 const mergeUnits = (base, add) => { add.forEach(u => { const m = base.find(x => x.title === u.title); if (m) m.lessons.push(...u.lessons); else base.push(u); }); return base; };
 
+let pk = null;   // the open "Add from My lessons" picker: { lid, items, msg, bad }
+function pkPanel() {
+  if (!pk.items) return `<div class="mt-gc"><p>Loading your lessons…</p></div>`;
+  return `<div class="mt-gc"><b>Pick one of your lessons</b>${pk.items.length ? pk.items.map((it, i) => `<div class="mt-form"><span style="flex:1;min-width:0"><b>${esc(it.title)}</b><br><small>${esc(it.sub || "")}</small></span><button class="primary small" type="button" data-mt="pkadd" data-i="${i}">Add</button></div>`).join("") : `<p class="none">No lessons in My lessons yet. Upload one there first.</p>`}
+    <div class="mt-form"><button class="ghost small" type="button" data-mt="pkx">Close</button></div><p class="lg-msg${pk.bad ? " bad" : ""}">${esc(pk.msg || "")}</p></div>`;
+}
+async function pkOpen() { try { pk.items = (window.__mlItems ? await window.__mlItems() : []) || []; } catch { pk.items = []; pk.msg = "Could not load your lessons."; pk.bad = true; } render(); }
+// turns a lesson from My lessons into a link the students can open
+async function pkLink(it, l) {
+  if (it.doc) {   // an uploaded HTML lesson: share it with this list's classes, then link to the lesson viewer
+    await updateDoc(bdoc("lessons", it.doc), { classes: [...new Set([...(l.classes || [])])] });
+    return { label: "Lesson", url: location.origin + "/lessonview.html?b=" + encodeURIComponent(window.__lessonBase || "") + "&id=" + encodeURIComponent(it.doc) };
+  }
+  if (it.file) return { label: "Lesson", url: new URL(it.file, location.href).href };
+  const u = cleanUrl(it.orig || it.url); return u ? { label: "Slides", url: u } : null;
+}
 let gc = null;   // the open "Post to Google Classroom" panel: { lid, courses, sel, text, draft, msg, bad, busy }
 const GC = () => window.MathknClassroom;
 function gcPanel(x) {
@@ -109,8 +125,9 @@ function render() {
       return `<div class="mt-row${K.length ? "" : " soon"}" data-row="${esc(x.id)}"><div class="mt-h"><span class="mt-grip" data-grip="${esc(x.id)}" role="button" aria-label="Drag to move this lesson" title="Drag to move this lesson">⠿</span><span class="mt-code">${esc(x.code)}</span><b>${esc(x.title)}</b><span class="mt-chip${K.length ? " ok" : ""}">${K.length ? "Available" : "Coming soon"}</span></div>
         ${K.length ? `<div class="mt-links">${K.map((k, i) => `<span class="mt-link"><a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a><button class="mt-x" type="button" data-mt="rmlink" data-l="${esc(x.id)}" data-i="${i}" aria-label="Remove link">✕</button></span>`).join("")}</div>` : ""}
         ${gc && gc.lid === x.id ? gcPanel(x) : ""}
+        ${pk && pk.lid === x.id ? pkPanel() : ""}
         ${adding === x.id ? `<div class="mt-form"><input id="mtLabel" placeholder="Name (Slides, Worksheet…)" maxlength="40"><input id="mtUrl" placeholder="Paste the link" inputmode="url"><button class="primary small" type="button" data-mt="savelink" data-l="${esc(x.id)}">Add</button><button class="ghost small" type="button" data-mt="cancel">Cancel</button></div>`
-          : `<div class="mt-form"><button class="ghost small" type="button" data-mt="addlink" data-l="${esc(x.id)}">+ Add link</button>${K.length ? `<button class="ghost small" type="button" data-mt="gc" data-l="${esc(x.id)}">Post to Google Classroom</button>` : ""}<button class="ghost small" type="button" data-mt="rmlesson" data-l="${esc(x.id)}">Remove lesson</button><button class="ghost small" type="button" data-mt="up" data-l="${esc(x.id)}" aria-label="Move up">▲</button><button class="ghost small" type="button" data-mt="down" data-l="${esc(x.id)}" aria-label="Move down">▼</button></div>`}</div>`; }).join("")}
+          : `<div class="mt-form"><button class="ghost small" type="button" data-mt="addlink" data-l="${esc(x.id)}">+ Add link</button><button class="ghost small" type="button" data-mt="pk" data-l="${esc(x.id)}">+ From My lessons</button>${K.length ? `<button class="ghost small" type="button" data-mt="gc" data-l="${esc(x.id)}">Post to Google Classroom</button>` : ""}<button class="ghost small" type="button" data-mt="rmlesson" data-l="${esc(x.id)}">Remove lesson</button><button class="ghost small" type="button" data-mt="up" data-l="${esc(x.id)}" aria-label="Move up">▲</button><button class="ghost small" type="button" data-mt="down" data-l="${esc(x.id)}" aria-label="Move down">▼</button></div>`}</div>`; }).join("")}
       ${addUnit === u.id ? `<div class="mt-form"><input id="mtCode" placeholder="Number (e.g. 4.4)" maxlength="8" style="flex:0 1 120px"><input id="mtTitle" placeholder="Lesson name" maxlength="80"><button class="primary small" type="button" data-mt="savelesson" data-u="${esc(u.id)}">Add lesson</button><button class="ghost small" type="button" data-mt="cancel">Cancel</button></div>` : `<button class="ghost small" type="button" data-mt="addlesson" data-u="${esc(u.id)}">+ Add lesson to this unit</button>`}`).join("")}
     <h4 class="mt-unit">Add more units and lessons</h4>
     <textarea class="mt-ta" id="mtMore" placeholder="Paste more units and lessons here."></textarea>
@@ -141,6 +158,18 @@ document.addEventListener("click", async e => {
   }
   if (a === "rename") { const t = prompt("New name for this list", (lists.find(y => y.id === b.dataset.id) || {}).title || ""); const li = lists.find(y => y.id === b.dataset.id); if (li && t && t.trim()) { li.title = t.trim().slice(0, 60); await commit(li, "Renamed."); } return; }
   if (a === "deletelist") { const li = lists.find(y => y.id === b.dataset.id); if (!li || !confirm('Delete "' + li.title + '" and all its links? Students will no longer see it.')) return; try { await deleteDoc(bdoc("work", li.id)); lists = lists.filter(y => y.id !== li.id); msg = "Deleted."; } catch (er) { msg = "Could not delete (" + (er.code || er.message) + ")."; } render(); return; }
+  if (a === "pk" && x) { if (pk && pk.lid === x.id) { pk = null; render(); return; } pk = { lid: x.id, items: null, msg: "", bad: false }; render(); pkOpen(); return; }
+  if (a === "pkx") { pk = null; render(); return; }
+  if (a === "pkadd" && pk && l) {
+    const it = (pk.items || [])[+b.dataset.i], [, lx] = find(pk.lid); if (!it || !lx) return;
+    pk.msg = "Adding…"; pk.bad = false; render();
+    try {
+      const k = await pkLink(it, l); if (!k) { pk.msg = "That lesson has no link."; pk.bad = true; render(); return; }
+      if ((lx.links || []).some(y => y.url === k.url)) { pk.msg = "It is already on this lesson."; pk.bad = true; render(); return; }
+      lx.links = [...(lx.links || []), { label: k.label, url: k.url }]; if (!lx.date) lx.date = Date.now(); pk = null; await commit(l, "Added. Students can open it now.");
+    } catch (er) { pk.msg = "Could not add it (" + (er.code || er.message) + ")."; pk.bad = true; render(); }
+    return;
+  }
   if (a === "gc" && x) {
     if (gc && gc.lid === x.id) { gc = null; render(); return; }
     gc = { lid: x.id, courses: null, sel: new Set(), text: "New lesson: " + (x.code ? x.code + " " : "") + x.title, draft: false, msg: "", bad: false, busy: false }; render();
@@ -236,7 +265,7 @@ document.addEventListener("pointerup", () => endDrag(true));
 document.addEventListener("pointercancel", () => endDrag(false));
 
 export async function openMaterial() {
-  gc = null; modal.hidden = false; $("matBody").innerHTML = "<p>Loading…</p>"; cur = ""; adding = ""; addUnit = ""; msg = "";
+  gc = null; pk = null; modal.hidden = false; $("matBody").innerHTML = "<p>Loading…</p>"; cur = ""; adding = ""; addUnit = ""; msg = "";
   try { await load(); } catch (e) { $("matBody").innerHTML = `<p class="lg-msg">Could not load (${esc(e.code || e.message)}).</p><button class="ghost" data-mt="close">Close</button>`; return; }
   render();
 }

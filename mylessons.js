@@ -100,6 +100,7 @@
       + (window.__owner && hidden.length ? `<p style="margin:12px 0 0"><button type="button" class="ghost small" data-ml="unhide">Bring back ${hidden.length} deleted built-in lesson${hidden.length === 1 ? "" : "s"}</button></p>` : "")
       + `<p role="status" style="min-height:1.3em;font-weight:700">${E(cmsg)}</p><div class="sbtns"><button class="ghost" type="button" data-ml="close">Close</button></div>`;
   }
+  window.__mlItems = async () => { await loadCustom(); return MINE().concat(custom); };
   window.openMyLessons = async function () {
     css();
     let m = $$("mlModal");
