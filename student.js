@@ -1,13 +1,13 @@
-import { shopClosedNow } from "./shopstatus.js?v=1124e";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124e";
-import { initWork } from "./stuwork.js?v=1124e";
-import { initMsgs } from "./stumsg.js?v=1124e";
-import { initLive } from "./livequiz.js?v=1124e";
-import { initChat } from "./chat.js?v=1124e";
-import { initFunpark } from "./funpark.js?v=1124e";
-import { startPresence, logEv } from "./presence.js?v=1124e";
-import { mountStudentTT } from "./timetable.js?v=1124e";
-import { achCard, initAch } from "./achieve.js?v=1124e";
+import { shopClosedNow } from "./shopstatus.js?v=1124f";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124f";
+import { initWork } from "./stuwork.js?v=1124f";
+import { initMsgs } from "./stumsg.js?v=1124f";
+import { initLive } from "./livequiz.js?v=1124f";
+import { initChat } from "./chat.js?v=1124f";
+import { initFunpark } from "./funpark.js?v=1124f";
+import { startPresence, logEv } from "./presence.js?v=1124f";
+import { mountStudentTT } from "./timetable.js?v=1124f";
+import { achCard, initAch } from "./achieve.js?v=1124f";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -146,7 +146,7 @@ function render() {
   const subjCard = subs.length ? `${fresh.length ? `<section class="card" style="background:#e8f6ee"><b>🎉 New on Student Island!</b>${fresh.map(y => `<div>${esc(y.t)} is here now. <b>${esc(y.k)}</b> is on the site.</div>`).join("")}<button class="ghost small" type="button" data-act="seenSubj" style="margin-top:6px">Got it</button></section>` : ""}
     <section class="card"><h3>My subjects</h3><div class="shop-tabs">${subs.map(y => `<button class="shop-tab" type="button" data-act="subj" data-subj="${esc(y.k)}" aria-pressed="${pickSubj === y.k}">${esc(y.k)} · ${(st.bySubj || {})[y.k] || 0} XP</button>`).join("")}</div>
       ${pickSubj ? `<p style="margin:8px 0 0">${esc(pickSubj)}${(subs.find(y => y.k === pickSubj) || {}).t ? " with " + esc(subs.find(y => y.k === pickSubj).t) : ""}: <b>${(st.bySubj || {})[pickSubj] || 0} XP</b>. Your latest ${esc(pickSubj)} XP is below.</p>` : `<p style="margin:8px 0 0;color:#5c6b86">Tap a subject to see your XP in it.</p>`}</section>` : "";
-  $("app").innerHTML = bookNotes(st) + subjCard + `
+  $("app").innerHTML = bookNotes(st) + `
     <section class="card">
       <div class="who2">${avatarHTML(st, "xl")}<div>
         <div class="nm2">${nameHTML(st)}${titleTag(st)}</div>
@@ -158,6 +158,7 @@ function render() {
       ${themePicker()}
       ${picker}
     </section>
+    ${subjCard}
     ${achCard(st)}
     <section class="card${GIRL ? " girlshop" : ""}"><h3>${GIRL ? "✨ Sparkle Boutique" : "XP Shop"}</h3>${GIRL ? `<p class="gs-sub">Dress up your avatar with pretty things. You pay with your XP.</p>` : ""}
       ${closed ? `<div class="none" style="padding:22px 10px;text-align:center"><div style="font-size:42px">🔒</div><b>The shop is closed right now.</b><br>Your teacher will open it again. Keep working and keep earning XP!</div>` : `<div class="shop-tabs">${shopCats().map(c => `<button class="shop-tab" data-act="cat" data-cat="${c.key}" aria-pressed="${c.key === shopCat}">${c.label}</button>`).join("")}</div>
