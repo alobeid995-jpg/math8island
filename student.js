@@ -1,13 +1,13 @@
-import { shopClosedNow } from "./shopstatus.js?v=1124a";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124a";
-import { initWork } from "./stuwork.js?v=1124a";
-import { initMsgs } from "./stumsg.js?v=1124a";
-import { initLive } from "./livequiz.js?v=1124a";
-import { initChat } from "./chat.js?v=1124a";
-import { initFunpark } from "./funpark.js?v=1124a";
-import { startPresence, logEv } from "./presence.js?v=1124a";
-import { mountStudentTT } from "./timetable.js?v=1124a";
-import { achCard, initAch } from "./achieve.js?v=1124a";
+import { shopClosedNow } from "./shopstatus.js?v=1124c";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1124c";
+import { initWork } from "./stuwork.js?v=1124c";
+import { initMsgs } from "./stumsg.js?v=1124c";
+import { initLive } from "./livequiz.js?v=1124c";
+import { initChat } from "./chat.js?v=1124c";
+import { initFunpark } from "./funpark.js?v=1124c";
+import { startPresence, logEv } from "./presence.js?v=1124c";
+import { mountStudentTT } from "./timetable.js?v=1124c";
+import { achCard, initAch } from "./achieve.js?v=1124c";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -26,7 +26,10 @@ function fromDoc(snap) {
   // XP from other subjects (their teachers add it to "xx" and list it in "ext") counts in the total and the wallet
   const ext = Array.isArray(v.ext) ? v.ext : [], own = Array.isArray(v.log) ? v.log : [];
   const log = ext.length ? own.map(e => ({ ...e, subj: e.subj || v.subj || "Maths" })).concat(ext).sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))) : own;
-  return { id: snap.id, name: String(v.name || "Student"), cls: String(v.cls || ""), enrollment: String(v.enrollment || ""), xp: (Number(v.xp) || 0) + (Number(v.xx) || 0),
+  const bySubj = {}; ext.forEach(e => { const k = String(e.subj || "").replace(/^Mathematics$/, "Maths"); if (k) bySubj[k] = (bySubj[k] || 0) + (Number(e.xp) || 0); });
+  const ownSub = String(v.subj || "Maths").replace(/^Mathematics$/, "Maths");
+  bySubj[ownSub] = (bySubj[ownSub] || 0) + (Number(v.xp) || 0);
+  return { id: snap.id, bySubj, name: String(v.name || "Student"), cls: String(v.cls || ""), enrollment: String(v.enrollment || ""), xp: (Number(v.xp) || 0) + (Number(v.xx) || 0),
     log, theme: typeof v.theme === "string" ? v.theme : "", avatar: typeof v.avatar === "number" ? v.avatar : undefined, ...readShop(v) };
 }
 
@@ -151,6 +154,7 @@ function render() {
       ${shopCat === "skin" ? tierBar("tier") : ""}
       <div class="shop-grid">${items.map(it => card(st, it)).join("")}</div>`}
     </section>
+    ${Object.keys(st.bySubj || {}).length > 1 ? `<section class="card"><h3>XP by subject</h3><div class="log">${Object.entries(st.bySubj).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="ent ${n >= 0 ? "pos" : "neg"}"><span><small class="subj">${esc(k)}</small></span><span>${n > 0 ? "+" : ""}${n}</span></div>`).join("")}</div></section>` : ""}
     <section class="card"><h3>My latest XP</h3>
       ${recent.length ? `<div class="log">${recent.map(e => `<div class="ent ${e.xp >= 0 ? "pos" : "neg"}"><span>${e.subj ? `<small class="subj">${esc(e.subj)}</small> ` : ""}${esc(e.title || "")}</span><span>${e.xp > 0 ? "+" : ""}${e.xp}</span></div>`).join("")}</div>` : `<div class="none">No XP yet. Earn some in class!</div>`}
     </section>`;

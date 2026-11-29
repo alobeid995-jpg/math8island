@@ -295,8 +295,9 @@
     h += '<div class="nd-cols"><div class="nd-main">';
     h += '<section class="nd-box"><span class="nd-kick">' + (live ? (live.now ? "Now teaching · " + esc(nowCls) + " · " + live.left + " min left" : "Next · " + esc(nowCls) + " in " + live.startsIn + " min") : "Quick start · " + esc(nowCls)) + "</span><h2>What do you need for " + esc(nowCls) + "?</h2><div class=\"nd-acts\">"
       + act("att", "Attendance", "Mark who is here") + act("wbc", "Notebook classwork", "Done · working · not done") + act("lw", "Live worksheets", "Start one for the class") + act("wh", "Watch & help", "See a student's screen") + act("ml", "My lessons", "Open the slides") + act("cls", "Give XP", "Open " + nowCls) + "</div></section>";
+    if (I2 && I2.clsRows && !I2.clsRows.length) h += '<section class="nd-box"><h2>No classes yet</h2><button type="button" class="nd-todo" data-ndaddcls><span><b>+ Add your first class</b><span>Its students come in by themselves</span></span></button></section>';
     if (I2 && I2.clsRows) {
-      h += '<section aria-label="My classes" style="display:flex;flex-direction:column;gap:12px"><div class="nd-row" style="font-size:15px"><h2 style="margin:0;font-family:var(--f-display);font-size:20px;color:#0c2a5e">My classes</h2></div><div class="nd-cls">'
+      h += '<section aria-label="My classes" style="display:flex;flex-direction:column;gap:12px"><div class="nd-row" style="font-size:15px"><h2 style="margin:0;font-family:var(--f-display);font-size:20px;color:#0c2a5e">My classes</h2><button type="button" class="nd-todo" data-ndaddcls style="width:auto;padding:6px 14px;font-weight:700">+ Add class</button></div><div class="nd-cls">'
         + I2.clsRows.map(function (r) { var a = r.att, col = a === null ? "transparent" : a >= 85 ? "#3d8bf0" : a >= 75 ? "#E0A100" : "#C43E24";
           return '<button type="button" class="nd-cc" data-ndc="' + esc(r.c) + '"><span class="t"><span><b>' + esc(r.c) + "</b><small>" + r.n + (r.n === 1 ? " student" : " students") + '</small></span></span>'
             + '<span class="nd-row"><span>Attendance · 30 days</span><b>' + (a === null ? "not recorded" : a + "%") + '</b></span><span class="nd-bar"><i style="width:' + (a || 0) + "%;background:" + col + '"></i></span>'
@@ -410,3 +411,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(build, 0); }); else setTimeout(build, 0);
 })();
+
+document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ndaddcls]"); if (b && window.mathknClasses) window.mathknClasses.open(); });

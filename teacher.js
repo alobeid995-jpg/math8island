@@ -1,27 +1,27 @@
-import { liveScope } from "./liveworks.js?v=1124a";
+import { liveScope } from "./liveworks.js?v=1124c";
 import { onSnapshot, changeEmail, auth, fs, firebaseConfig, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, setBase, bcol, bdoc, signOut, whenUser, profileOf, emailFor, pinKey,
-  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1124a";
-import { db } from "./fbdb.js?v=1124a";
-import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1124a";
-import { downloadBackup } from "./backupxl.js?v=1124a";
-import { openMail, sendRaw } from "./mailer.js?v=1124a";
-import { startUsage } from "./usage.js?v=1124a";
-import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1124a";
-import { openWork, gradeData } from "./teacherwork.js?v=1124a";
-import "./lessonxp.js?v=1124a";
-import { openProgress } from "./progress.js?v=1124a";
-import { openMaterial } from "./material.js?v=1124a";
-import { openLiveWs } from "./liveteacher.js?v=1124a";
-import { openFunpark } from "./fpteacher.js?v=1124a";
-import { openCoconut } from "./coconut.js?v=1124a";
-import { hasFeature, hideCss } from "./features.js?v=1124a";
-import { xpAllowed } from "./ownerpin.js?v=1124a";
+  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1124c";
+import { db } from "./fbdb.js?v=1124c";
+import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1124c";
+import { downloadBackup } from "./backupxl.js?v=1124c";
+import { openMail, sendRaw } from "./mailer.js?v=1124c";
+import { startUsage } from "./usage.js?v=1124c";
+import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1124c";
+import { openWork, gradeData } from "./teacherwork.js?v=1124c";
+import "./lessonxp.js?v=1124c";
+import { openProgress } from "./progress.js?v=1124c";
+import { openMaterial } from "./material.js?v=1124c";
+import { openLiveWs } from "./liveteacher.js?v=1124c";
+import { openFunpark } from "./fpteacher.js?v=1124c";
+import { openCoconut } from "./coconut.js?v=1124c";
+import { hasFeature, hideCss } from "./features.js?v=1124c";
+import { xpAllowed } from "./ownerpin.js?v=1124c";
 window.xpGate = n => xpAllowed(n); window.wkGradeData = gradeData; window.mailSend = sendRaw;
-import { initChat } from "./chat.js?v=1124a";
-import { openLive } from "./live.js?v=1124a";
-import { openInbox } from "./inbox.js?v=1124a";
-import "./school.js?v=1124a";
-import { firstSetup, watchJoin, initShare } from "./teacherjoin.js?v=1124a";
+import { initChat } from "./chat.js?v=1124c";
+import { openLive } from "./live.js?v=1124c";
+import { openInbox } from "./inbox.js?v=1124c";
+import "./school.js?v=1124c";
+import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1124c";
 
 const $ = id => document.getElementById(id);
 const esc2 = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,9 +59,10 @@ if (!ADMIN) {
 }
 
 // A teacher approved through "Teacher requests" gets his classes and their students from the school list on his first visit.
-if (!ADMIN) { try { await firstSetup(u.uid, p); } catch (e) { console.warn("first setup", e); } }
+if (!ADMIN) { try { await firstSetup(u.uid, p); } catch (e) { console.warn("first setup", e); } await autoSync(); }
 // A teacher who joined with a subject shares the students: his XP goes to their shared accounts.
 if (!ADMIN && p.subject) initShare();
+if (!ADMIN) { window.__loadBase = loadBase; setTimeout(loadBase, 2500); setInterval(loadBase, 90000); }
 if (ADMIN) watchJoin();
 
 /* ---------- this teacher's classes ---------- */
@@ -96,6 +97,7 @@ $("clAdd").onclick = async () => {
   try { localStorage.setItem("xp_class", cls); } catch {}
   try { await saveClasses(); } catch (e) { CLASSES.pop(); clMsg("Could not save: " + (e.code || e.message)); return; }
   $("clName").value = ""; clMsg(name + " added."); clDraw(); render();
+  if (!ADMIN) { try { const n = await autoSync(); if (n) clMsg(name + " added. " + n + " students came in."); } catch {} }
 };
 $("clName").onkeydown = e => { if (e.key === "Enter") $("clAdd").click(); };
 document.addEventListener("click", async ev => {

@@ -2,8 +2,8 @@
 // - The owner sees the requests (Settings > Teacher requests), can change the classes, then approves or declines.
 // - An approved teacher, on his first visit, gets his classes and their students from the school list (pupils).
 //   ESU students are hidden for the subjects they do not attend; any teacher can hide or bring back any student, in his own list only.
-import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124a";
-import { setMany, shareXp } from "./sbdata.js?v=1124a";
+import { fs, collection, getDocs, doc, getDoc, setDoc, updateDoc, bdoc } from "./fb.js?v=1124c";
+import { setMany, shareXp, syncMyStudents, studentBase } from "./sbdata.js?v=1124c";
 
 const $ = id => document.getElementById(id);
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,6 +19,20 @@ export function hiddenFor(subject, prog) {
 const sidOf = id => "p" + String(id).replace(/[^A-Za-z0-9]/g, "");
 
 // ---------- an approved teacher's first visit ----------
+// Runs on every visit: adds the students of his classes that are missing (a new teacher, or a class added later), so nobody is set up by hand.
+export async function autoSync() {
+  try { return Number(await syncMyStudents()) || 0; } catch (e) { console.warn("auto sync", e); return 0; }
+}
+// XP each student already has from other teachers, shown on top of this teacher's own entries.
+export async function loadBase() {
+  try {
+    const ids = (typeof students !== "undefined" ? students : []).map(s => s.enrollment).filter(Boolean);
+    if (!ids.length) return;
+    const rows = await studentBase(ids), m = {};
+    (rows || []).forEach(r => { m[r.enr] = Number(r.base) || 0; });
+    window.__base = m; if (window.__applyBase) window.__applyBase();
+  } catch (e) { console.warn("base xp", e); }
+}
 export async function firstSetup(uid, p) {
   if (!Array.isArray(p.classes) || !p.classes.length) return false;
   try { const s = await getDoc(bdoc("settings", "setup")); if (s.exists()) return false; } catch (e) { return false; }
