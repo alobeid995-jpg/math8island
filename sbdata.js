@@ -35,7 +35,7 @@ const enc = encodeURIComponent;
 async function call(endpoint, opt = {}, tries = 1) {
   const u = AUTH && AUTH.currentUser; if (!u) throw Object.assign(new Error("not signed in"), { code: "unauthenticated" });
   const token = await u.getIdToken();
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
   try {
     const r = await fetch(URL_ + "/rest/v1/" + endpoint, { ...opt, signal: ctl.signal,
       headers: { apikey: KEY, Authorization: "Bearer " + token, "Content-Type": "application/json", ...(opt.headers || {}) } });
