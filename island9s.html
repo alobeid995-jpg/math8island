@@ -826,10 +826,8 @@ const GROUPS = [
   { id: 'g4', short: 'Saud', title: 'Saud', sub: 'Adding, skip counting, fractions' }
 ];
 const SECTIONS = [
-  { id: 'rep5', group: 'g2', title: 'Repeated addition: groups of 5', date: 'Tue 1 Dec 2026', blurb: 'Add 5 again and again. Count the groups.', cls: 'blue', today: true },
-  { id: 'x5', group: 'g4', title: 'Multiplying by 5: the 5 times table', date: 'Tue 1 Dec 2026', blurb: 'Groups of 5. Skip count by 5. Learn the 5 times table.', cls: 'add', today: true },
-  { id: 'rep3', group: 'g2', title: 'Repeated addition: groups of 3', date: 'Sun 22 Nov 2026', blurb: 'Add 3 again and again. Count the groups.', cls: 'add' },
-  { id: 'x3', group: 'g4', title: 'Multiplying by 3: the 3 times table', date: 'Sun 22 Nov 2026', blurb: 'Groups of 3. Skip count by 3. Learn the 3 times table.', cls: 'blue' },
+  { id: 'rep3', group: 'g2', title: 'Repeated addition: groups of 3', date: 'Sun 22 Nov 2026', blurb: 'Add 3 again and again. Count the groups.', cls: 'add', today: true },
+  { id: 'x3', group: 'g4', title: 'Multiplying by 3: the 3 times table', date: 'Sun 22 Nov 2026', blurb: 'Groups of 3. Skip count by 3. Learn the 3 times table.', cls: 'blue', today: true },
   { id: 'rep2b', group: 'g2', title: 'Repeated addition: groups of 2, set 2', date: 'Sun 15 Nov 2026', blurb: 'Same lesson. Six new games to practise.', cls: 'add' },
   { id: 'x2b', group: 'g4', title: 'Multiplying by 2: set 2', date: 'Sun 15 Nov 2026', blurb: 'Same lesson. Six new games to practise.', cls: 'blue' },
   { id: 'rep2', group: 'g2', title: 'Repeated addition: groups of 2', date: 'Sun 15 Nov 2026', blurb: 'Add 2 again and again. Count the groups.', cls: 'add' },
@@ -852,7 +850,6 @@ const SECTIONS = [
 const AGENDA = {
   g2: [
     { q: 'Quarter 2', weeks: [
-      { week: 5, dates: '29 Nov – 3 Dec 2026', items: ['Repeated addition', 'Adding 5 again and again (groups of 5)', 'Multiplying by 5'] },
       { week: 4, dates: '22 – 26 Nov 2026', items: ['Repeated addition', 'Adding 3 again and again (groups of 3)', 'Multiplying by 3'] },
       { week: 3, dates: '15 – 19 Nov 2026', items: ['Repeated addition', 'Adding 2 again and again (groups of 2)', 'Introduction to multiplying'] },
       { week: 2, dates: '8 – 12 Nov 2026', items: ['Subtracting one-digit numbers from one-digit numbers', 'Subtracting a 1-digit number from a 2-digit number up to 20'] },
@@ -870,7 +867,6 @@ const AGENDA = {
   ],
   g4: [
     { q: 'Quarter 2', weeks: [
-      { week: 5, dates: '29 Nov – 3 Dec 2026', items: ['Multiplying by 5', 'The 5 times table', 'Skip counting by 5'] },
       { week: 4, dates: '22 – 26 Nov 2026', items: ['Multiplying by 3', 'The 3 times table', 'Skip counting by 3'] },
       { week: 3, dates: '15 – 19 Nov 2026', items: ['Multiplying by 2', 'The 2 times table', 'Skip counting by 2'] },
       { week: 2, dates: '8 – 12 Nov 2026', items: ['Subtracting a 1-digit number from a 2-digit number without borrowing', 'Subtracting a 1-digit number from a 2-digit number with borrowing (column method)'] },
@@ -908,7 +904,7 @@ function home() {
   hush(); setBack(null);
   const ST = STUDENTS.find(x => x.id === curStudent), GR = GROUPS.find(x => x.id === curGroup);
   const sec = html(`<section><div class="hello"><span class="av">${AVATARS[ST.id]}</span><div><p class="eyebrow">9S class games</p><h1>Hi, ${ST.name}!</h1></div></div>
-    <p class="lead">${curGroup==='g2'?"Today's lesson is adding 5 again and again.":"Today's lesson is the 5 times table."} Pick a game. Every game has ten levels.</p>${LOCK ? '' : '<div class="swrow"><button class="btn small alt" id="swbtn" type="button">Switch student</button></div>'}<div id="secs"></div>
+    <p class="lead">${curGroup==='g2'?"Today's lesson is adding 2 again and again.":"Today's lesson is the 2 times table."} Pick a game. Every game has ten levels.</p>${LOCK ? '' : '<div class="swrow"><button class="btn small alt" id="swbtn" type="button">Switch student</button></div>'}<div id="secs"></div>
     <p class="foot">Stars are saved on this device. Your answers go to your teacher. Every level is open, so start anywhere.</p></section>`);
   if ($('#swbtn', sec)) $('#swbtn', sec).addEventListener('click', () => { sfx.pick(); who(); });
   const host = $('#secs', sec);
@@ -3863,224 +3859,6 @@ m2Type({
   good: R => R.form === 'flip' ? `Yes! 3 ${M2X} ${R.n} = ${R.p}.` : `Yes! ${R.n} ${M2X} 3 = ${R.p}.`
 });
 
-/* ===== Lesson 8 (Tue 1 Dec 2026): groups of 5 and the 5 times table ===== */
-const m5Fives = (n) => Array.from({ length: n }, (_, i) => i ? ['+', 5] : [5]).flat();
-const m5Text = (n) => Array(n).fill(5).join(' + ');
-const m5Bridge = (R, level) => level >= 7 ? ` That is ${R.n} ${M2X} 5 = ${R.t}.` : '';
-const m5Groups = (n, tap, small) => `<div class="rgrps${small ? ' small' : ''}">${Array.from({ length: n }, (_, i) => `<${tap ? 'button type="button"' : 'span'} class="rgrp" data-i="${i}">${`<span class="ap">${APPLE}</span>`.repeat(5)}</${tap ? 'button' : 'span'}>`).join('')}</div>`;
-const M5TIP = 'The 5 times table always ends in 5 or 0.';
-function m5RaGen(level, cap) {
-  const maxN = Math.min(cap || 10, [3, 4, 4, 5, 6, 7, 8, 9, 10, 10][level - 1]), minN = level <= 5 ? 2 : 3;
-  const n = minN + rand(maxN - minN + 1);
-  return { n, t: 5 * n };
-}
-function m5XGen(level) {
-  const maxN = [3, 4, 5, 6, 7, 8, 9, 10, 12, 12][level - 1], minN = level <= 3 ? 1 : level <= 6 ? 2 : 3;
-  const n = minN + rand(maxN - minN + 1);
-  return { n, p: 5 * n };
-}
-/* ---- Ali and Abood (g2): repeated addition, groups of 5 (totals up to 50) ---- */
-/* 1. Count the Groups */
-GAMES.push({
-  id: 'r5count', sec: 'rep5', title: 'Count the Groups', desc: 'Tap each group. Count by 5s. How many in all?',
-  thumb: () => '<span class="mini-seq"><i>5</i><i>+</i><i>5</i><i class="q">?</i></span>',
-  key: R => `${R.n}`,
-  make(level) { const g = m5RaGen(level); return { ...g, opts: m2Opts(g.t, level <= 4 ? 3 : 4, [g.t - 5, g.t + 5, g.n, g.t + 1], 5, 55) }; },
-  prompt: R => [`${R.n} groups of 5. How many in all?`, `${R.n} groups of 5. Tap each group to count by 5s. How many in all?`],
-  view(c) {
-    const R = c.R; let k = 0;
-    c.board.innerHTML = m2Eq([...m5Fives(R.n), '=', '?'], R.n > 4) + m5Groups(R.n, true, R.n > 2) + '<p class="counter">Counted: <b>0</b></p>';
-    const cnt = $('.counter b', c.board);
-    $$('.rgrp', c.board).forEach(g => g.addEventListener('click', () => {
-      if (c.done || g.classList.contains('on')) return;
-      k++; g.dataset.t = 5 * k; g.classList.add('on'); cnt.textContent = 5 * k; speak(String(5 * k)); sfx.pick();
-    }));
-    m2Answers(c, R.opts, R.t, `Yes! ${m5Text(R.n)} = ${R.t}. ${R.n} groups of 5 make ${R.t}.${m5Bridge(R, c.level)}`, 'Tap each group. Count by 5s: 5, 10, 15 ...');
-  }
-});
-/* 2. Which Addition? */
-GAMES.push({
-  id: 'r5sent', sec: 'rep5', title: 'Which Addition?', desc: 'Look at the groups. Pick the matching addition.',
-  thumb: () => '<span class="mini-seq"><i>5+5</i><i>&#10003;</i></span>',
-  key: R => `${R.n}`,
-  make(level) {
-    const g = m5RaGen(level, 7), want = level <= 4 ? 3 : 4, set = [g.n];
-    shuffle([g.n + 1, g.n - 1, g.n + 2, g.n - 2]).forEach(v => { if (v >= 2 && v <= 8 && !set.includes(v) && set.length < want) set.push(v); });
-    return { ...g, opts: shuffle(set) };
-  },
-  prompt: () => ['Which addition matches the groups?', 'Look at the groups. Which addition matches?'],
-  view(c) {
-    const R = c.R;
-    c.board.innerHTML = m5Groups(R.n, false, true) + `<div class="bigs">${R.opts.map(v => `<button class="bigsum" type="button" data-v="${v}"${v > 5 ? ' style="font-size:20px"' : ''}>${m5Text(v)}</button>`).join('')}</div>`;
-    $$('.bigsum', c.board).forEach(b => b.addEventListener('click', () => {
-      if (c.done) return;
-      if (+b.dataset.v === R.n) { b.classList.add('right'); $$('.bigsum', c.board).forEach(x => { x.disabled = true; }); c.good(`Yes! ${R.n} groups of 5: ${m5Text(R.n)} = ${R.t}.${m5Bridge(R, c.level)}`); speak(`${R.n} groups of 5 equals ${R.t}`); }
-      else { b.classList.add('wrong'); c.bad('Count the groups first. Write one 5 for each group.'); }
-    }));
-  }
-});
-/* 3. Frog Jumps by 5 */
-GAMES.push({
-  id: 'r5frog', sec: 'rep5', title: 'Frog Jumps by 5', desc: 'The frog jumps 5 each time. Where does it land?',
-  thumb: () => FROG_THUMB,
-  key: R => `${R.n}`,
-  make(level) { return m5RaGen(level); },
-  prompt: R => { const t = `The frog starts at 0. It jumps 5, ${R.n} times. Where does it land?`; return [t, t]; },
-  view(c) {
-    const R = c.R, X = (i) => 20 + i * 30;
-    let svg = '<line class="ax" x1="20" y1="80" x2="320" y2="80"/>';
-    for (let i = 0; i <= 10; i++) svg += `<line class="tick" x1="${X(i)}" y1="72" x2="${X(i)}" y2="88"/><text x="${X(i)}" y="112" style="font-size:13px">${5 * i}</text>`;
-    let hops = '';
-    for (let i = 0; i < R.n; i++) hops += `<path class="hop" pathLength="1" style="animation-delay:${(i * 0.45).toFixed(2)}s" d="M${X(i)} 58 Q${(X(i) + X(i + 1)) / 2} 22 ${X(i + 1)} 58"/>`;
-    let taps = '';
-    for (let i = 0; i <= 10; i++) taps += `<circle class="tk" data-i="${i}" cx="${X(i)}" cy="80" r="13" tabindex="0" role="button" aria-label="${5 * i}"/>`;
-    c.board.innerHTML = `<svg class="nline" viewBox="0 0 340 126" role="group" aria-label="Number line">${svg}<g id="hops"></g><g id="frog" style="transform:translate(${X(0)}px,64px)">${FROG}</g>${taps}</svg><p class="counter">${R.n} jumps of 5</p>`;
-    const frog = $('#frog', c.board);
-    const showBtn = c.addBtn('Show the jumps', () => { $('#hops', c.board).innerHTML = hops; showBtn.disabled = true; sfx.pick(); }, 'alt');
-    const choose = (t) => {
-      if (c.done) return;
-      if (+t.dataset.i === R.n) {
-        t.classList.add('right'); frog.style.transform = `translate(${X(R.n)}px,64px)`; showBtn.hidden = true;
-        c.good(`Yes! ${m5Text(R.n)} = ${R.t}. The frog lands on ${R.t}.${m5Bridge(R, c.level)}`); speak(String(R.t));
-      } else { t.classList.add('wrong'); c.bad('Jump 5 each time. Count the jumps. Try "Show the jumps".'); }
-    };
-    $$('.tk', c.board).forEach(t => {
-      t.addEventListener('click', () => choose(t));
-      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(t); } });
-    });
-  }
-});
-/* 4. Pop the Total */
-GAMES.push({
-  id: 'r5pop', sec: 'rep5', title: 'Pop the Total', desc: 'Pop the balloon with the right answer.',
-  thumb: () => '<span class="mini-balloon"><b class="bn">20</b></span>',
-  key: R => `${R.form}${R.n}`,
-  make(level) {
-    const g = m5RaGen(level), form = level >= 8 && Math.random() < 0.5 ? 'groups' : 'total', ans = form === 'groups' ? g.n : g.t;
-    return { ...g, form, ans, opts: m2Opts(ans, 4, form === 'groups' ? [g.n - 1, g.n + 1, g.n + 2] : [g.t - 5, g.t + 5, g.n, g.t + 1], form === 'groups' ? 1 : 5, form === 'groups' ? 12 : 55) };
-  },
-  prompt: R => R.form === 'groups' ? ['Pop the missing number.', `How many groups of 5 make ${R.t}?`] : ['Pop the right total.', `${m5Text(R.n)}. Pop the right total.`],
-  view(c) {
-    const R = c.R;
-    c.board.innerHTML = R.form === 'groups' ? m2Eq(['?', 'groups of 5', '=', R.t], true) : m2Eq([...m5Fives(R.n), '=', '?'], R.n > 4) + (c.level <= 5 ? m5Groups(R.n, false, true) : '');
-    m2Pop(c, R.opts, R.ans,
-      R.form === 'groups' ? `Yes! ${R.n} groups of 5 make ${R.t}. ${m5Text(R.n)} = ${R.t}.` : `Yes! ${m5Text(R.n)} = ${R.t}.${m5Bridge(R, c.level)}`,
-      R.form === 'groups' ? `Count by 5s until you get to ${R.t}. How many 5s did you say?` : `Count by 5s: 5, 10, 15 ... Use one hand for each 5.`);
-  }
-});
-/* 5. Type the Total */
-m2Type({
-  id: 'r5type', sec: 'rep5', title: 'Type the Total', desc: 'Add the 5s. Type the total with the number pad.',
-  thumb: () => '<span class="mini-seq"><i>5+5</i><i>=</i><i class="q">?</i></span>',
-  make(level) { const g = m5RaGen(level), form = level >= 5 && Math.random() < 0.5 ? 'groups' : 'sum'; return { ...g, form, ans: String(g.t), k: form + g.n }; },
-  prompt: R => R.form === 'groups' ? ['Type the total.', `${R.n} groups of 5. Type the total.`] : ['Type the total.', `${m5Text(R.n)}. Type the total.`],
-  show: (R, level) => (R.form === 'groups' ? m2Eq([R.n, 'groups of 5', '=', '?'], true) : m2Eq([...m5Fives(R.n), '=', '?'], R.n > 4)) + (level <= 3 ? m5Groups(R.n, false, true) : ''),
-  hint: R => 'Count by 5s: 5, 10, 15, 20 ... Use one hand for each 5.',
-  good: (R, level) => `Yes! ${m5Text(R.n)} = ${R.t}.${m5Bridge(R, level)}`
-});
-
-/* ---- Saud (g4): multiplying by 5, the 5 times table ---- */
-/* 1. Count the Dots */
-GAMES.push({
-  id: 'x5array', sec: 'x5', title: 'Count the Dots', desc: 'Rows of 5 dots. Count by 5s. Pick the answer.',
-  thumb: () => '<span class="mini-seq"><i>&#9679;&#9679;&#9679;&#9679;&#9679;</i></span>',
-  key: R => `${R.n}`,
-  make(level) { const g = m5XGen(level); return { ...g, opts: m2Opts(g.p, level <= 4 ? 3 : 4, [g.p - 5, g.p + 5, g.n + 5, g.p + 1], 5, 65) }; },
-  prompt: R => [`${R.n} ${M2X} 5 = ?  Count the dots.`, `${R.n} times 5. Count the dots. Count by 5s.`],
-  view(c) {
-    const R = c.R, cols = false;
-    c.board.innerHTML = m2Eq([R.n, M2X, 5, '=', '?']) + `<div class="arr${cols ? ' cols' : ''}">${Array.from({ length: R.n }, () => '<div class="agrp">' + '<i></i>'.repeat(5) + '</div>').join('')}</div>`;
-    const groups = $$('.agrp', c.board); let busy = false;
-    const btn = c.addBtn('Count by 5s', () => {
-      if (busy) return; busy = true; btn.disabled = true;
-      groups.forEach((g, i) => setTimeout(() => { g.dataset.t = 5 * (i + 1); g.classList.add('on'); speak(String(5 * (i + 1))); }, i * 650));
-    }, 'alt');
-    m2Answers(c, R.opts, R.p, `Yes! ${R.n} ${M2X} 5 = ${R.p}. ${R.n} groups of 5 make ${R.p}.`, `Count the dots in each row of 5. Try "Count by 5s". ${M5TIP}`);
-  }
-});
-/* 2. Pop the Answer */
-GAMES.push({
-  id: 'x5pop', sec: 'x5', title: 'Pop the Answer', desc: 'Pop the balloon with the right answer.',
-  thumb: () => '<span class="mini-balloon"><b class="bn">35</b></span>',
-  key: R => `${R.form}${R.n}`,
-  make(level) {
-    const g = m5XGen(level), form = pick(level <= 3 ? ['prod'] : level <= 6 ? ['prod', 'prod', 'flip'] : ['prod', 'flip', 'miss']), ans = form === 'miss' ? g.n : g.p;
-    return { ...g, form, ans, opts: m2Opts(ans, 4, form === 'miss' ? [g.n - 1, g.n + 1, g.n + 2, g.p] : [g.p - 5, g.p + 5, g.n + 5, g.p + 1], form === 'miss' ? 1 : 5, 65) };
-  },
-  prompt: R => R.form === 'prod' ? ['Pop the right answer.', `${R.n} times 5. Pop the right answer.`] : R.form === 'flip' ? ['Pop the right answer.', `5 times ${R.n}. Pop the right answer.`] : ['Pop the missing number.', `What number times 5 makes ${R.p}?`],
-  view(c) {
-    const R = c.R;
-    c.board.innerHTML = m2Eq(R.form === 'prod' ? [R.n, M2X, 5, '=', '?'] : R.form === 'flip' ? [5, M2X, R.n, '=', '?'] : ['?', M2X, 5, '=', R.p]);
-    m2Pop(c, R.opts, R.ans, R.form === 'flip' ? `Yes! 5 ${M2X} ${R.n} = ${R.p}. It is the same as ${R.n} ${M2X} 5.` : `Yes! ${R.n} ${M2X} 5 = ${R.p}.`,
-      R.form === 'miss' ? `Count by 5s until you reach ${R.p}. How many 5s did you say?` : `Think: ${R.n} groups of 5. Count by 5s. ${M5TIP}`);
-  }
-});
-/* 3. Skip Count by 5 */
-GAMES.push({
-  id: 'x5seq', sec: 'x5', title: 'Skip Count by 5', desc: 'Fill the missing numbers in the 5 times table.',
-  thumb: () => '<span class="mini-seq"><i>5</i><i>10</i><i class="q">?</i><i>20</i></span>',
-  key: R => R.k,
-  make(level) {
-    const len = 6, maxStart = level <= 4 ? 1 : level <= 7 ? 4 : 7, startIdx = 1 + rand(maxStart), nb = level <= 5 ? 1 : level <= 8 ? 2 : 3;
-    const blanks = shuffle(Array.from({ length: len }, (_, j) => j).filter(j => level > 3 || j > 0)).slice(0, nb).sort((a, b) => a - b);
-    const idx = Array.from({ length: len }, (_, j) => startIdx + j);
-    return { idx, vals: idx.map(i => 5 * i), blanks, k: `${startIdx}-${blanks.join('')}` };
-  },
-  prompt: () => ['Fill in the missing numbers.', 'Count by 5s. Fill in the missing numbers.'],
-  view(c) {
-    const R = c.R; let s = 0;
-    const holder = html('<div></div>'); c.board.appendChild(holder);
-    const draw = () => `<div class="chain">${R.vals.map((v, j) => { const filled = !R.blanks.includes(j) || R.blanks.indexOf(j) < s, cur = s < R.blanks.length && j === R.blanks[s]; return `<span class="xcell"><span class="nbox${filled ? '' : ' q'}${cur ? ' sel' : ''}">${filled ? v : '?'}</span><small class="xl">${R.idx[j]}${M2X}5</small></span>`; }).join('')}</div>`;
-    const step = () => {
-      holder.innerHTML = draw();
-      if (s >= R.blanks.length) { c.good(`Yes! Skip counting by 5 is the 5 times table: ${R.vals.join(', ')}.`); return; }
-      const j = R.blanks[s], ans = R.vals[j];
-      const opts = html(`<div class="opts">${m2Opts(ans, 4, [ans - 5, ans + 5, ans + 10, ans + 1], 5, 65).map(v => `<button class="ans num" type="button" data-v="${v}">${v}</button>`).join('')}</div>`);
-      holder.appendChild(opts);
-      $$('.ans', opts).forEach(btn => btn.addEventListener('click', () => {
-        if (c.done) return;
-        if (+btn.dataset.v === ans) {
-          btn.classList.add('right'); $$('.ans', opts).forEach(x => { x.disabled = true; }); speak(String(ans)); s++;
-          if (s >= R.blanks.length) { holder.innerHTML = draw(); c.good(`Yes! Skip counting by 5 is the 5 times table: ${R.vals.join(', ')}.`); }
-          else { c.info(`${R.idx[j]} ${M2X} 5 = ${ans}. Next one.`); setTimeout(step, 450); }
-        } else { btn.classList.add('wrong'); c.bad(`Each number is 5 more than the one before. ${M5TIP} What is ${R.idx[j]} ${M2X} 5?`); }
-      }));
-    };
-    step();
-  }
-});
-/* 4. Match the Table: memory */
-m2Mem({
-  id: 'x5mem', sec: 'x5', title: 'Match the Table', desc: 'Flip two cards. Match each sum with its answer.',
-  say: 'Find the pairs. Match each times sum with its answer.',
-  thumb: () => `<span class="mini-card">?</span><span class="mini-card up">4&times;5</span><span class="mini-card up" style="background:var(--good-bg)">20</span>`,
-  pairs: (level, np) => { const maxN = [4, 5, 6, 7, 8, 9, 10, 12, 12, 12][level - 1]; return shuffle(Array.from({ length: maxN }, (_, i) => i + 1)).slice(0, np).map(n => ({ q: `${n}${M2X}5`, a: `${5 * n}` })); }
-});
-/* 5. Type the Answer */
-const M5ITEMS = [['hands', 'hand', 'fingers'], ['packs', 'pack', 'pens'], ['stars', 'star', 'points'], ['boxes', 'box', 'cakes'], ['bags', 'bag', 'oranges']];
-m2Type({
-  id: 'x5type', sec: 'x5', title: 'Type the Answer', desc: 'Type the answer with the number pad.',
-  thumb: () => '<span class="mini-seq"><i>6&times;5</i><i>=</i><i class="q">?</i></span>',
-  make(level) {
-    const g = m5XGen(level), form = pick(level <= 2 ? ['prod'] : level <= 4 ? ['prod', 'flip'] : ['prod', 'flip', 'miss', 'word']), it = pick(M5ITEMS);
-    return { ...g, form, it, ans: String(form === 'miss' ? g.n : g.p), k: `${form}${g.n}${it[0]}` };
-  },
-  prompt(R) {
-    if (R.form === 'prod') return ['Type the answer.', `${R.n} times 5. Type the answer.`];
-    if (R.form === 'flip') return ['Type the answer.', `5 times ${R.n}. Type the answer.`];
-    if (R.form === 'miss') return ['Type the missing number.', `What number times 5 makes ${R.p}?`];
-    const t = `There are ${R.n} ${R.it[0]}. Each ${R.it[1]} has 5 ${R.it[2]}. How many ${R.it[2]} in all?`; return [t, t];
-  },
-  show(R) {
-    if (R.form === 'flip') return m2Eq([5, M2X, R.n, '=', '?']);
-    if (R.form === 'miss') return m2Eq(['?', M2X, 5, '=', R.p]);
-    if (R.form === 'word') return `<div class="story"><div class="sbar"><span class="sk">${R.it[0]}</span><b>${R.n}</b></div><div class="sbar b"><span class="sk">${R.it[2]} in each ${R.it[1]}</span><b>5</b></div></div>` + m2Eq([R.n, M2X, 5, '=', '?']);
-    return m2Eq([R.n, M2X, 5, '=', '?']);
-  },
-  hint: R => R.form === 'miss' ? `Count by 5s until you reach ${R.p}. How many 5s did you say?` : R.form === 'flip' ? `5 ${M2X} ${R.n} is the same as ${R.n} ${M2X} 5. Count by 5s, ${R.n} times.` : R.form === 'word' ? `Each ${R.it[1]} has 5. Count by 5s, ${R.n} times.` : `Think: ${R.n} groups of 5. Count by 5s. ${M5TIP}`,
-  good: R => R.form === 'flip' ? `Yes! 5 ${M2X} ${R.n} = ${R.p}.` : `Yes! ${R.n} ${M2X} 5 = ${R.p}.`
-});
-
 /* ---------- wiring ---------- */
 screen.addEventListener('click', e => {
   const b = e.target.closest('[data-say]');
@@ -4102,5 +3880,5 @@ if (window.MI) mount(html('<section><p class="lead">Loading…</p></section>'));
 </script>
 
 <button class="btn small alt" id="miBack" type="button">Back to Student Island</button>
-<script type="module" src="island.js?v=1201a"></script>
+<script type="module" src="island.js?v=1124l"></script>
 </html>
