@@ -12,7 +12,7 @@
   window.__setView = v => { view = v; try { localStorage.setItem("xp_view", v); } catch {} render(); };
   const $$ = id => document.getElementById(id);
   const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let ov = null, panel = null, sel = "", openSid = "", note = "", pickBusy = false, current = null, timer = 0, lastAuto = "", rc = "", wcView = false, wcSel = new Set(), wcB = "p0", wcAmt = "", wcWhy = "", fw = null, fwOpen = false, fwStage = null, outView = false, outTimer = 0, outR = (() => { try { return localStorage.getItem("ml_outr") || "bathroom"; } catch { return "bathroom"; } })();
+  let ov = null, panel = null, sel = "", openSid = "", note = "", pickBusy = false, current = null, timer = 0, lastAuto = "", rc = "", wcView = false, wcSel = new Set(), wcB = "p0", wcAmt = "", wcWhy = "", fw = null, fwOpen = false, fwStage = null, outView = false, outTimer = 0, dockSide = "", dockT = 0, outR = (() => { try { return localStorage.getItem("ml_outr") || "bathroom"; } catch { return "bathroom"; } })();
 
   function css() {
     if ($$("mlCss")) return;
@@ -22,21 +22,32 @@
 .ml-ov iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .ml-fab{position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:rgba(19,33,63,.82);color:#fff;font:800 20px/1 system-ui;cursor:pointer;display:grid;place-items:center;opacity:.72}
 .ml-fab:hover,.ml-fab:focus-visible{opacity:1}
-.ml-fab.x{top:10px;right:10px}.ml-fab.f{top:10px;right:66px}.ml-fab.o{top:10px;right:122px;text-decoration:none}
-.ml-stu{position:absolute;z-index:4;right:10px;bottom:96px;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:linear-gradient(145deg,#2563eb,#7c3aed);padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s}
-.ml-stu:hover,.ml-stu:focus-visible{transform:scale(1.1)}.ml-stu svg{width:36px;height:36px}.ml-stu[hidden]{display:none}
-.ml-info{position:absolute;z-index:2;left:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(300px,30%);pointer-events:none}
-.ml-date{padding:6px 12px;border-radius:999px;background:rgba(19,33,63,.82);color:#fff;font:700 14px system-ui;border:2px solid #fff;opacity:.9}
-.ml-ttl{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 700px);min-width:0;padding:8px 22px;border-radius:16px;background:rgba(19,33,63,.84);color:#fff;border:2px solid #fff;font:800 20px/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-@media (max-width:900px){.ml-ttl{top:60px;max-width:calc(100% - 20px)}.ml-info{max-width:calc(100% - 20px)}}
-.ml-out{display:grid;gap:6px;pointer-events:auto;min-width:230px}.ml-out[hidden]{display:none}
+.ml-fab.x{top:10px;right:10px;width:40px;height:40px;font-size:18px;opacity:.65;background:rgba(15,23,42,.62);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ml-bar{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 140px);padding:6px 18px;border-radius:999px;background:rgba(15,23,42,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 13px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+.ml-bar .t{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;min-width:0}.ml-bar .d{flex:none;opacity:.92}.ml-bar .sp{width:1px;height:16px;background:rgba(255,255,255,.3);flex:none}
+.ml-bar .short{display:none}@media (max-width:1000px){.ml-bar .full{display:none}.ml-bar .short{display:inline}}
+.ml-pill{flex:none;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:700 13px system-ui}
+.ml-pill[hidden],.ml-bar .sp[hidden]{display:none}
+.ml-hd{position:absolute;z-index:4;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.4);background:rgba(15,23,42,.35);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;opacity:.5;transition:opacity .2s}
+.ml-hd:hover,.ml-hd:focus-visible,.ml-hd:active{opacity:.95}.ml-hd[hidden]{display:none}.ml-hd svg{width:18px;height:18px}
+.ml-hd.r{right:0;top:50%;transform:translateY(-50%);width:26px;height:68px;border-radius:14px 0 0 14px;border-right:0}
+.ml-hd.l{left:0;top:50%;transform:translateY(-50%);width:26px;height:68px;border-radius:0 14px 14px 0;border-left:0}.ml-hd.l svg{transform:rotate(180deg)}
+.ml-hd.b{bottom:0;left:50%;transform:translateX(-50%);width:68px;height:22px;border-radius:14px 14px 0 0;border-bottom:0}.ml-hd.b svg{transform:rotate(90deg);width:16px;height:16px}
+.ml-dock{position:absolute;z-index:7;display:flex;gap:8px;align-items:center;padding:10px;border-radius:22px;background:rgba(15,23,42,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ml-dock[hidden]{display:none}.ml-dock.r,.ml-dock.l{flex-direction:column;top:50%;transform:translateY(-50%)}.ml-dock.r{right:12px}.ml-dock.l{left:12px}.ml-dock.b{flex-direction:row;left:50%;bottom:12px;transform:translateX(-50%)}
+.penon .ml-dock.b{bottom:86px}.penon .ml-hd.b{bottom:74px}
+.ml-dk{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:700 22px/1 system-ui;cursor:pointer;display:grid;place-items:center;padding:0;text-decoration:none}
+.ml-dk svg{width:28px;height:28px}.ml-dk:hover{background:rgba(255,255,255,.24)}.ml-dk.on{background:#FFC83D;color:#0f172a}
+.ml-dkp{display:block;flex:none;border-radius:3px;background:#FFC83D;animation:mlDkp 10s linear forwards}
+.ml-dock.r .ml-dkp,.ml-dock.l .ml-dkp{width:100%;height:4px;transform-origin:left}.ml-dock.b .ml-dkp{width:4px;height:34px;transform-origin:bottom;animation-name:mlDkpY}
+@keyframes mlDkp{to{transform:scaleX(0)}}@keyframes mlDkpY{to{transform:scaleY(0)}}
+@media (prefers-reduced-motion:no-preference){.ml-dock:not([hidden]){animation:mlDkIn .18s ease-out}}@keyframes mlDkIn{from{opacity:0}}
+.ml-out{position:absolute;z-index:3;left:12px;top:62px;display:grid;gap:6px;pointer-events:auto;min-width:230px}.ml-out[hidden]{display:none}
 .ml-o{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:16px;background:#fff7e0;color:#4a3000;border:2px solid #f59e0b;font:700 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .ml-o b{white-space:nowrap}.ml-o span{opacity:.8;font-weight:600}.ml-o time{font:800 18px ui-rounded,system-ui;font-variant-numeric:tabular-nums;margin-left:auto}
 .ml-o button{font:inherit;font-weight:800;border-radius:999px;border:2px solid #15803d;background:#15803d;color:#fff;padding:6px 14px;cursor:pointer;min-height:38px}
 .ml-o button.c{border-color:#9ca3af;background:#fff;color:#374151;padding:6px 10px}
-.ml-fab.g{top:10px;right:122px}
-.ml-pill{position:static;padding:6px 12px;border-radius:999px;background:rgba(19,33,63,.82);color:#fff;font:700 14px system-ui;border:2px solid #fff;opacity:.8}
-.ml-pill.warn{background:#b91c1c;opacity:1;animation:mlp 1s infinite}
+.ml-pill.warn{background:#b91c1c;animation:mlp 1s infinite}
 .ml-pill[hidden]{display:none}
 @keyframes mlp{50%{transform:scale(1.06)}}
 .ml-p{position:absolute;z-index:3;top:66px;right:0;bottom:0;width:min(370px,100%);background:var(--card,#fff);color:var(--ink,#17233b);border-left:3px solid var(--ink,#17233b);display:flex;flex-direction:column;font:15px system-ui,sans-serif}
@@ -57,10 +68,6 @@
 .ml-note{min-height:1.3em;padding:4px 10px;font-weight:700;font-size:13px}
 .ml-big{font:800 34px/1.15 system-ui;text-align:center;margin:18px 0 8px;word-break:break-word}
 .ml-q{font-size:60px;text-align:center;opacity:.35;margin:14px 0 0}
-.ml-wheel{position:absolute;z-index:4;left:10px;bottom:58px;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#13213f;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);display:grid;place-items:center;touch-action:none}
-.ml-wheel svg{width:46px;height:46px;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
-.ml-wheel:hover svg,.ml-wheel.spin svg{transform:rotate(300deg)}
-.ml-wheel[hidden]{display:none}
 .ml-fw{position:absolute;z-index:5;width:min(310px,calc(100% - 20px));background:var(--card,#fff);color:var(--ink,#17233b);border:3px solid var(--ink,#17233b);border-radius:18px;box-shadow:0 10px 34px rgba(0,0,0,.5);font:15px system-ui,sans-serif;display:flex;flex-direction:column;max-height:calc(100% - 20px);overflow:hidden}
 .ml-fw[hidden]{display:none}
 .ml-fwh{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;background:var(--accent-soft,#e6ebff);cursor:grab;touch-action:none;user-select:none;border-bottom:2px solid var(--line,#d7deea)}
@@ -192,7 +199,7 @@
     if (typeof readOnly !== "undefined" && readOnly) { note = "View only."; return paint(); }
     const L = outList(); if (L.some(o => o.sid === st.id)) return;
     L.push({ sid: st.id, name: st.name, cls: st.cls, r: outR, at: Date.now() }); outSet(L);
-    note = `${st.name} went out.`; outView = false; if (panel) panel.hidden = true; paintOut(); paint();
+    note = `${st.name} went out.`; outView = false; if (panel) panel.hidden = true; placeDock(); paintOut(); paint();
   }
   async function comeBack(id, record) {
     const L = outList(), o = L.find(x => x.sid === id); if (!o) return;
@@ -206,33 +213,53 @@
     try { await save(st); } catch {}
   }
 
+  /* ---------- the tools dock: hidden until you tap an arrow on the right, left or bottom edge; folds away again after 10 seconds ---------- */
+  const dockKeep = () => !!((panel && !panel.hidden) || fwOpen || (ov && ov.classList.contains("penon")));
+  function placeDock() {
+    const d = $$("mlDock"); if (!d || !ov) return;
+    const pw = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;   // the students panel sits on the right edge: keep the dock and the arrow beside it
+    d.className = "ml-dock" + (dockSide ? " " + dockSide : ""); d.hidden = !dockSide; d.style.right = dockSide === "r" ? (12 + pw) + "px" : "";
+    ov.querySelectorAll(".ml-hd").forEach(h => { h.hidden = h.dataset.side === dockSide; h.style.right = h.dataset.side === "r" ? pw + "px" : ""; });
+  }
+  function armDock() {
+    clearTimeout(dockT); if (!dockSide) return;
+    const bar = $$("mlDock") && $$("mlDock").querySelector(".ml-dkp"); if (bar) { bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; }
+    dockT = setTimeout(() => { if (dockKeep()) return armDock(); hideDock(); }, 10000);
+  }
+  function showDock(side) { dockSide = side; placeDock(); armDock(); }
+  function hideDock() { clearTimeout(dockT); dockSide = ""; placeDock(); }
+
   /* ---------- the overlay ---------- */
   function openLesson(l) {
     if (!l) return; css();
     close(true);
     ov = document.createElement("div"); ov.className = "ml-ov"; ov.id = "mlOv";
     ov.innerHTML = `<iframe ${l.html ? "" : `src="${E(l.url || l.file)}"`} title="${E(l.title)}" allow="fullscreen; autoplay" allowfullscreen></iframe>
-      ${l.url ? `<a class="ml-fab o" href="${E(/^https?:/i.test(l.orig || "") ? l.orig : l.url)}" target="_blank" rel="noopener" aria-label="Open in a new tab" title="Open in a new tab">↗</a>` : ""}
       <button class="ml-fab x" type="button" data-mlx="close" aria-label="Close the lesson" title="Close the lesson">✕</button>
-      <button class="ml-fab t" type="button" data-mlx="timer" aria-label="Timer" title="Timer">⏱</button>
-      <button class="ml-fab p" type="button" data-mlx="pen" aria-label="Pen and eraser" title="Pen and eraser">✎</button>
-      <button class="ml-fab f" type="button" data-mlx="full" aria-label="Full screen" title="Full screen">⛶</button>
-      <button class="ml-stu" type="button" data-mlx="panel" aria-label="Students" title="Students">${STU}</button>
-      <button class="ml-fab g" type="button" data-mlx="out" aria-label="A student is going out" title="A student is going out">🚪</button>
-      <div class="ml-ttl" id="mlTtl">${E(l.title)}</div>
-      <div class="ml-info"><div class="ml-date" id="mlDate"></div><div class="ml-pill" id="mlPill" hidden></div><div class="ml-out" id="mlOut" hidden aria-label="Students out of the class"></div></div>
+      <div class="ml-bar" id="mlBar"><span class="d" id="mlDate"></span><span class="sp"></span><b class="t" id="mlTtl">${E(l.title)}</b><span class="sp" id="mlSp2" hidden></span><span class="ml-pill" id="mlPill" hidden></span></div>
+      <div class="ml-out" id="mlOut" hidden aria-label="Students out of the class"></div>
+      ${["r", "l", "b"].map(sd => `<button class="ml-hd ${sd}" type="button" data-mlx="dock" data-side="${sd}" aria-label="Show the tools" title="Show the tools">${CHEV}</button>`).join("")}
+      <div class="ml-dock" id="mlDock" hidden aria-label="Lesson tools">
+        <button class="ml-dk" type="button" data-mlx="panel" aria-label="Students" title="Students">${STU}</button>
+        <button class="ml-dk" type="button" data-mlx="out" aria-label="A student is going out" title="A student is going out">🚪</button>
+        <button class="ml-dk" type="button" data-mlx="picker" aria-label="Random picker" title="Random picker">${WHEEL}</button>
+        <button class="ml-dk" type="button" data-mlx="pen" aria-label="Pen and eraser" title="Pen and eraser">✎</button>
+        <button class="ml-dk" type="button" data-mlx="timer" aria-label="Timer" title="Timer">⏱</button>
+        <button class="ml-dk" type="button" data-mlx="full" aria-label="Full screen" title="Full screen">⛶</button>
+        ${l.url ? `<a class="ml-dk" href="${E(/^https?:/i.test(l.orig || "") ? l.orig : l.url)}" target="_blank" rel="noopener" aria-label="Open in a new tab" title="Open in a new tab">↗</a>` : ""}
+        <i class="ml-dkp"></i></div>
       <aside class="ml-p" id="mlPanel" hidden aria-label="Class panel"></aside>`;
     if (l.html) { const base = '<base href="' + location.href.replace(/[^/]*$/, "") + '">'; ov.querySelector("iframe").srcdoc = /<head[^>]*>/i.test(l.html) ? l.html.replace(/<head[^>]*>/i, m0 => m0 + base) : base + l.html; }
     document.body.appendChild(ov); document.body.classList.add("wk-noscroll");
-    panel = ov.querySelector("#mlPanel"); sel = auto() || (typeof cls !== "undefined" ? cls : classes()[0]) || ""; lastAuto = auto() || ""; openSid = ""; note = ""; current = null; rc = sel; wcView = false; wcSel = new Set(inClass(sel).map(x => x.id)); fNote = ""; fwOpen = false; outView = false;
-    setupFloat(); setupPen(); setupTimer(); ov.addEventListener("click", onClick); ov.addEventListener("input", e => { if (e.target.id === "mlWcAmt") wcAmt = e.target.value; if (e.target.id === "mlWcWhy") wcWhy = e.target.value; });
+    panel = ov.querySelector("#mlPanel"); sel = auto() || (typeof cls !== "undefined" ? cls : classes()[0]) || ""; lastAuto = auto() || ""; openSid = ""; note = ""; current = null; rc = sel; wcView = false; wcSel = new Set(inClass(sel).map(x => x.id)); fNote = ""; fwOpen = false; outView = false; dockSide = ""; clearTimeout(dockT);
+    setupFloat(); setupPen(); setupTimer(); $$("mlDock").addEventListener("pointerdown", armDock); placeDock(); ov.addEventListener("click", onClick); ov.addEventListener("input", e => { if (e.target.id === "mlWcAmt") wcAmt = e.target.value; if (e.target.id === "mlWcWhy") wcWhy = e.target.value; });
     ov.addEventListener("change", e => { if (e.target.id === "mlWcB") { wcB = e.target.value; paint(); } });
     try { (ov.requestFullscreen || ov.webkitRequestFullscreen || (() => Promise.reject())).call(ov).catch(() => {}); } catch {}
     clearInterval(timer); timer = setInterval(tick, 5000); tick();
     clearInterval(outTimer); outTimer = setInterval(tickOut, 1000); paintOut();
   }
   function close(silent) {
-    clearInterval(timer); clearInterval(outTimer);
+    clearInterval(timer); clearInterval(outTimer); clearTimeout(dockT);
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
     if (window.ftAttach) window.ftAttach(document.body);
     if (ov) { ov.remove(); ov = null; panel = null; }
@@ -240,12 +267,13 @@
   }
   function tick() {
     if (!ov) return;
-    const dt = $$("mlDate"); if (dt) dt.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bahrain" });
+    const dt = $$("mlDate"); if (dt) { const f = o => new Date().toLocaleDateString("en-GB", Object.assign({ timeZone: "Asia/Bahrain" }, o)); dt.innerHTML = `<span class="full">${f({ weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><span class="short">${f({ weekday: "short", day: "numeric", month: "short" })}</span>`; }
     const pill = $$("mlPill"), r = (() => { try { return window.__liveLesson && window.__liveLesson(); } catch { return null; } })();
     if (pill) {
       if (r && r.now) { pill.hidden = false; pill.textContent = `${r.cls} · ${r.left} min left`; pill.classList.toggle("warn", r.left <= 5); }
       else if (r) { pill.hidden = false; pill.textContent = `${r.cls} starts in ${r.startsIn} min`; pill.classList.remove("warn"); }
       else pill.hidden = true;
+      const sp2 = $$("mlSp2"); if (sp2) sp2.hidden = pill.hidden;
     }
     const a = r && r.cls || "";
     if (a && a !== lastAuto) { lastAuto = a; sel = a; rc = a; current = null; paint(); paintFloat(); }   // the next lesson started: switch to its class
@@ -256,9 +284,11 @@
       const k = x.dataset.mlx;
       if (k === "close") { close(); return; }
       if (k === "full") { if (document.fullscreenElement) document.exitFullscreen(); else { try { (ov.requestFullscreen || ov.webkitRequestFullscreen).call(ov); } catch {} } return; }
-      if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); return; }
-      if (k === "hide") { panel.hidden = true; return; }
-      if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); return; }
+      if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
+      if (k === "hide") { panel.hidden = true; placeDock(); return; }
+      if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
+      if (k === "dock") { showDock(x.dataset.side); return; }
+      if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
     const oc = e.target.closest("[data-o]"); if (oc) { comeBack(oc.dataset.id, oc.dataset.o === "back"); return; }
     const b = e.target.closest("[data-a]"); if (!b || !panel || !panel.contains(b)) return;
@@ -343,6 +373,7 @@
   /* ---------- the random picker: a floating window above the lesson, a spin-the-wheel button when minimised ---------- */
   const WHEEL = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><g>' + ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"].map((c, k) => { const a0 = k * Math.PI / 3 - Math.PI / 2, a1 = (k + 1) * Math.PI / 3 - Math.PI / 2; return `<path d="M32 32L${(32 + 27 * Math.cos(a0)).toFixed(1)} ${(32 + 27 * Math.sin(a0)).toFixed(1)}A27 27 0 0 1 ${(32 + 27 * Math.cos(a1)).toFixed(1)} ${(32 + 27 * Math.sin(a1)).toFixed(1)}Z" fill="${c}"/>`; }).join("") + '</g><circle cx="32" cy="32" r="6" fill="#fff" stroke="#13213f" stroke-width="3"/><path d="M32 2l-5 9h10z" fill="#13213f" stroke="#fff" stroke-width="1.5"/></svg>';
   const STU = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="13" r="6" fill="#fff"/><path d="M3 33c0-6.6 4.9-11 11-11s11 4.4 11 11z" fill="#fff"/><circle cx="28" cy="15" r="5" fill="#fde68a"/><path d="M19 33c.6-5.5 4.4-9 9-9s9 3.5 9 9z" fill="#fde68a"/></svg>';
+  const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const fn = n => (typeof firstName === "function" ? firstName(n) : String(n).split(" ")[0]);
   const stageHTML = (st, spinning) => {
@@ -355,7 +386,7 @@
      Fast: finished strokes live on a hidden layer, and each frame only the stroke being drawn is added on top, so long lessons never slow down. */
   function setupPen() {
     if (!document.getElementById("mlPenCss")) { const st = document.createElement("style"); st.id = "mlPenCss";
-      st.textContent = ".ml-fab.p{top:auto;bottom:24px;right:10px;width:58px;height:58px;font-size:26px;opacity:.9;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ml-fab.o{right:178px}.ml-fab.p.on{background:#f59e0b;color:#13213f;opacity:1}.ml-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.ml-cv.on{pointer-events:auto;cursor:crosshair}"
+      st.textContent = ".ml-fab.o{right:178px}.ml-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.ml-cv.on{pointer-events:auto;cursor:crosshair}"
         + ".ml-pen{position:absolute;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px 10px;align-items:flex-end;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);padding:6px 14px 8px;border-radius:22px;background:linear-gradient(#1b2d57,#13213f);border:2px solid #fff;box-shadow:0 8px 28px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none}.ml-pen[hidden]{display:none}"
         + ".ml-tools{display:flex;gap:2px;align-items:flex-end;height:74px;overflow:hidden;padding:0 4px;border-radius:14px 14px 0 0}.ml-tl{position:relative;width:34px;height:74px;border:0;background:none;padding:0;cursor:pointer;transform:translateY(22px);transition:transform .14s ease-out}.ml-tl svg{width:34px;height:74px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}.ml-tl:hover{transform:translateY(14px)}.ml-tl.sel{transform:translateY(0)}"
         + ".ml-sp{width:2px;align-self:stretch;margin:6px 0;background:rgba(255,255,255,.22);border-radius:2px}.ml-cols{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;padding:8px 0}.ml-pen .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.5)}.ml-pen .sw.sel{outline:3px solid #f59e0b;outline-offset:2px;transform:scale(1.12)}"
@@ -427,7 +458,7 @@
     const up = () => { if (!cur) return; strokes.push(cur); paintStroke(bx, cur); cur = null; show(); updBtns(); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", () => { ec.style.display = "none"; });
     const updBtns = () => { const u = bar.querySelector('[data-a="undo"]'), r = bar.querySelector('[data-a="redo"]'); if (u) u.disabled = !strokes.length; if (r) r.disabled = !redo.length; };
-    const setOn = v => { on = v; cv.classList.toggle("on", v); bar.hidden = !v; dot.hidden = true; if (!v) ec.style.display = "none"; const b = ov.querySelector('[data-mlx="pen"]'); if (b) b.classList.toggle("on", v); updBtns(); };
+    const setOn = v => { on = v; ov.classList.toggle("penon", v); cv.classList.toggle("on", v); bar.hidden = !v; dot.hidden = true; if (!v) ec.style.display = "none"; const b = ov.querySelector('[data-mlx="pen"]'); if (b) b.classList.toggle("on", v); updBtns(); };
     bar.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
       if (b.dataset.c) { col = b.dataset.c; if (tool === "er") tool = "pen"; drawBar(); }
       else if (b.dataset.w) { wi = +b.dataset.w; drawBar(); }
@@ -451,7 +482,7 @@
         + ".ml-tm .bar{height:8px;margin:6px 18px 12px;border-radius:99px;background:#ece7fb;overflow:hidden}.ml-tm .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7c3aed,#06b6d4);border-radius:99px;transition:width .3s linear}"
         + ".ml-tm .r{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px}.ml-tm .r button{border:0;border-radius:999px;padding:11px 18px;font:800 16px system-ui;cursor:pointer;background:#f1ecfd;color:#5b21b6;min-height:44px}"
         + ".ml-tm .r .go{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;min-width:110px}.ml-tm .r button.sel{outline:3px solid #7c3aed}.ml-tm .c{display:flex;gap:6px;justify-content:center;padding:0 14px 14px;align-items:center}.ml-tm .c input{width:70px;padding:9px;border-radius:12px;border:2px solid #d9cffa;font:700 16px system-ui;text-align:center}"
-        + ".ml-tpill{position:absolute;z-index:5;left:50%;top:12px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:#7c3aed;color:#fff;font:800 22px ui-rounded,system-ui;font-variant-numeric:tabular-nums;border:2px solid #fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ml-tpill[hidden]{display:none}.ml-tpill.end{background:#dc2626;animation:mltm 1s infinite}@keyframes mltm{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.ml-tm.end .d,.ml-tpill.end{animation:none}}";
+        + ".ml-tpill{position:absolute;z-index:5;left:50%;top:58px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:#7c3aed;color:#fff;font:800 22px ui-rounded,system-ui;font-variant-numeric:tabular-nums;border:2px solid #fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ml-tpill[hidden]{display:none}.ml-tpill.end{background:#dc2626;animation:mltm 1s infinite}@keyframes mltm{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.ml-tm.end .d,.ml-tpill.end{animation:none}}";
       document.head.appendChild(st); }
     const card = document.createElement("section"); card.className = "ml-tm"; card.hidden = true; card.setAttribute("aria-label", "Timer");
     card.innerHTML = `<div class="h" data-drag><span>⏱ Timer</span><button type="button" data-k="min" aria-label="Shrink the timer">–</button></div><div class="d" data-k="d">05:00</div><div class="bar"><i data-k="bar"></i></div>
@@ -487,11 +518,9 @@
   function setupFloat() {
     fw = document.createElement("section"); fw.className = "ml-fw"; fw.hidden = true; fw.setAttribute("aria-label", "Random picker");
     ov.appendChild(fw);
-    const w = document.createElement("button"); w.type = "button"; w.className = "ml-wheel"; w.id = "mlWheel"; w.setAttribute("aria-label", "Open the random picker"); w.title = "Random picker"; w.innerHTML = WHEEL; ov.appendChild(w);
-    w.addEventListener("click", () => { fwOpen = true; w.hidden = true; fw.hidden = false; placeFloat(); paintFloat(); });
     fw.addEventListener("click", e => {
       const b = e.target.closest("[data-f]"); if (!b) return; const a = b.dataset.f;
-      if (a === "min") { fwOpen = false; fw.hidden = true; w.hidden = false; return; }
+      if (a === "min") { fwOpen = false; fw.hidden = true; return; }
       if (a === "spin") spinF();
       if (a === "absent") { if (current) { const set = getPicked(rc); set.add(current.id); setPicked(rc, set); } spinF(); }
       if (a === "reset") { setPicked(rc, new Set()); fNote = "Everyone is back in the hat."; paintFloat(); }
@@ -508,7 +537,7 @@
   let fNote = "";
   function placeFloat() {
     let pos = null; try { pos = JSON.parse(localStorage.getItem("ml_fw_pos") || "null"); } catch {}
-    if (pos && pos.l && pos.t) { fw.style.left = pos.l; fw.style.top = pos.t; fw.style.right = "auto"; } else { fw.style.left = "10px"; fw.style.right = "auto"; fw.style.top = "70px"; }
+    if (pos && pos.l && pos.t) { fw.style.left = pos.l; fw.style.top = pos.t; fw.style.right = "auto"; } else { fw.style.left = "96px"; fw.style.right = "auto"; fw.style.top = "70px"; }
   }
   function paintFloat(spinning) {
     if (!fw || fw.hidden) return;
@@ -524,7 +553,7 @@
     const set = getPicked(rc); let pool = list.filter(s => !set.has(s.id) && (!current || list.length < 2 || s.id !== current.id));
     if (!pool.length) { set.clear(); setPicked(rc, set); pool = list.filter(s => !current || list.length < 2 || s.id !== current.id); fNote = "Everyone had a turn. Starting again."; } else fNote = "";
     const win = pool[Math.floor(Math.random() * pool.length)];
-    pickBusy = true; const w = $$("mlWheel"); try { if (typeof audio === "function") audio(); } catch {}
+    pickBusy = true; try { if (typeof audio === "function") audio(); } catch {}
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, steps = reduce ? 3 : 20; let prev = null;
     for (let i = 0; i < steps; i++) {
       const last = i === steps - 1; let s2 = last ? win : list[Math.floor(Math.random() * list.length)];
