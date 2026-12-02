@@ -847,6 +847,11 @@ input, select, textarea { border-width: 1.5px; border-radius: 10px; }
 @media (max-width: 560px) { .mail-to .to-row { flex-direction: column; align-items: stretch; } .mail-to .to-row button { width: 100%; } }
 
 .sg[aria-pressed="true"].s { background: #7a4fd6; color: #fff; border-color: #7a4fd6; }
+.sg[aria-pressed="true"].e { background: #2f7fb5; color: #fff; border-color: #2f7fb5; }
+.hrr { display: inline-flex; align-items: center; gap: 14px; }
+.att-list .sg { min-height: 30px; min-width: 36px; padding: 3px 9px; font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+.att-key { margin: 8px 0 4px; } .att-key b { color: var(--ink); }
+.outc { display: inline-flex; align-items: baseline; gap: 4px; min-width: 92px; justify-content: flex-end; font-size: 12px; color: var(--muted); white-space: nowrap; } .outc b { font-family: var(--f-num); font-size: 14px; color: var(--muted); } .outc.has b { color: var(--ink); } .outc small { font-size: 11px; }
 .rep-sum .s b { color: #7a4fd6; }
 
 .cert-save { display: grid; gap: 10px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; background: var(--paper); }
@@ -1389,7 +1394,7 @@ header.book .geo { max-height: 190px; }
 /* --- Student Island logo mark --- */
 header.book .pi-badge { background: url(logo.svg) center/cover no-repeat !important; color: transparent !important; font-size: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 22% !important; }
 
-</style><link rel="stylesheet" href="island.css?v=1202c"><style>
+</style><link rel="stylesheet" href="island.css?v=1202d"><style>
 .cls-panel{margin:12px 0;padding:14px;border:2px solid var(--edge);border-radius:12px;background:var(--card);display:grid;gap:10px}
 .cls-panel h4{margin:0}.cls-panel p{margin:0;font-size:14px}
 .cls-panel label{display:grid;gap:4px;font-size:13px;font-weight:600}
@@ -1405,7 +1410,7 @@ header.book .pi-badge { background: url(logo.svg) center/cover no-repeat !import
 .sig-card b{display:block;font-weight:400;font-size:15px;letter-spacing:.02em}.sig-card span{display:block;font-size:15px;direction:rtl;opacity:.7}
 @keyframes sigin{from{opacity:0;transform:translate(-50%,8px)}}
 @media (prefers-reduced-motion:reduce){.sig-card{animation:none}}
-.hub-t-nd{display:none}</style><style id="handcss">.hand{position:relative;display:inline-block;font-family:"Caveat","Segoe Script","Bradley Hand",cursive;font-weight:600;font-size:30px;line-height:1;letter-spacing:.01em;transform:rotate(-5deg);transform-origin:left bottom;white-space:nowrap;padding-bottom:6px}.hand::after{content:"";position:absolute;left:2%;right:-8%;bottom:0;height:6px;border-bottom:2.5px solid currentColor;border-radius:0 0 85% 25%/0 0 100% 70%;opacity:.8}.title-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.title-row h1{margin:0}.brand .hand{margin-left:10px;font-size:27px;color:#ffd27a}@media(max-width:640px){.hand{font-size:24px}.brand .hand{font-size:22px;margin-left:6px}}</style><style id="mgmtcss">.acct #workBtn,.acct #inboxBtn,.acct #matBtn,.acct #liveBtn,.acct #funBtn,.acct #ccBtn,.acct #loginsBtn,.acct #impBtn,.acct #islandBtn,.acct #devBtn{display:none!important}</style><style id="appcss">@media(max-width:700px){.srow{grid-template-columns:1.1em 40px minmax(0,1fr) auto .7em!important;gap:7px!important;padding:10px 8px!important}.srow .xp{font-size:14px!important;padding:2px 7px!important;min-width:0!important;border-radius:8px!important}.srow .xp small{font-size:8px!important;letter-spacing:0!important}.srow .lvbar{min-width:28px!important}.srow .lvrow{gap:5px!important}.srow .lvpill{padding:2px 7px!important;font-size:11px!important}.srow .lvtxt{font-size:10px!important}.srow .chev{font-size:16px}.srow .avw,.srow .av{max-width:40px;max-height:40px}}html.app header.book{min-height:0!important;height:auto!important;padding:12px 16px!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}html.app header.book .scene,html.app header.book .geo,html.app header.book .pi-badge,html.app header.book .deco,html.app header.book .heroes,html.app header.book .eyebrow,html.app header.book .formula{display:none!important}html.app header.book h1{font-size:22px;margin:0}html.app header.book .hand{font-size:20px}html.app header.book .book-title{flex:1 1 auto}html.app header.book .sync,html.app header.book .acct{position:static!important;inset:auto!important;margin:0!important;transform:none!important}html.app header.book .book-title{flex:1 1 100%!important}html.app .view{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:12.5px!important;padding:8px 2px!important;min-height:58px}html.app .view svg{flex:none;margin:0!important}html.app .ruler{display:none}html.app header.book::before,html.app header.book::after{display:none!important}html.app header.book .book-title{max-width:none!important}html.app .views{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:9;width:auto;margin:0;border-radius:18px 18px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 18px rgba(20,40,80,.18);justify-self:stretch}html.app body{padding-bottom:100px}html.app body:has(.modal:not([hidden])) .views{display:none!important}</style><style id="navcss">.views{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:column}.views{flex-wrap:nowrap!important;max-width:100%;box-sizing:border-box}.views .view{flex:1 1 0!important;min-width:0!important;padding-left:4px!important;padding-right:4px!important;gap:4px!important;white-space:nowrap;justify-content:center;font-size:clamp(11px,2.8vw,14px)!important}.views .view svg{flex:none}@media(max-width:420px){.views .view{font-size:11px!important}.views .view svg{width:16px;height:16px}}</style><style id="modalhide">body:has(.modal:not([hidden])) .views{display:none!important}body:has(.modal:not([hidden])) #chDock{display:none!important}</style><link rel="stylesheet" href="shopplus.css?v=1202c"></head><body>
+.hub-t-nd{display:none}</style><style id="handcss">.hand{position:relative;display:inline-block;font-family:"Caveat","Segoe Script","Bradley Hand",cursive;font-weight:600;font-size:30px;line-height:1;letter-spacing:.01em;transform:rotate(-5deg);transform-origin:left bottom;white-space:nowrap;padding-bottom:6px}.hand::after{content:"";position:absolute;left:2%;right:-8%;bottom:0;height:6px;border-bottom:2.5px solid currentColor;border-radius:0 0 85% 25%/0 0 100% 70%;opacity:.8}.title-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.title-row h1{margin:0}.brand .hand{margin-left:10px;font-size:27px;color:#ffd27a}@media(max-width:640px){.hand{font-size:24px}.brand .hand{font-size:22px;margin-left:6px}}</style><style id="mgmtcss">.acct #workBtn,.acct #inboxBtn,.acct #matBtn,.acct #liveBtn,.acct #funBtn,.acct #ccBtn,.acct #loginsBtn,.acct #impBtn,.acct #islandBtn,.acct #devBtn{display:none!important}</style><style id="appcss">@media(max-width:700px){.srow{grid-template-columns:1.1em 40px minmax(0,1fr) auto .7em!important;gap:7px!important;padding:10px 8px!important}.srow .xp{font-size:14px!important;padding:2px 7px!important;min-width:0!important;border-radius:8px!important}.srow .xp small{font-size:8px!important;letter-spacing:0!important}.srow .lvbar{min-width:28px!important}.srow .lvrow{gap:5px!important}.srow .lvpill{padding:2px 7px!important;font-size:11px!important}.srow .lvtxt{font-size:10px!important}.srow .chev{font-size:16px}.srow .avw,.srow .av{max-width:40px;max-height:40px}}html.app header.book{min-height:0!important;height:auto!important;padding:12px 16px!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}html.app header.book .scene,html.app header.book .geo,html.app header.book .pi-badge,html.app header.book .deco,html.app header.book .heroes,html.app header.book .eyebrow,html.app header.book .formula{display:none!important}html.app header.book h1{font-size:22px;margin:0}html.app header.book .hand{font-size:20px}html.app header.book .book-title{flex:1 1 auto}html.app header.book .sync,html.app header.book .acct{position:static!important;inset:auto!important;margin:0!important;transform:none!important}html.app header.book .book-title{flex:1 1 100%!important}html.app .view{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:12.5px!important;padding:8px 2px!important;min-height:58px}html.app .view svg{flex:none;margin:0!important}html.app .ruler{display:none}html.app header.book::before,html.app header.book::after{display:none!important}html.app header.book .book-title{max-width:none!important}html.app .views{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:9;width:auto;margin:0;border-radius:18px 18px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 18px rgba(20,40,80,.18);justify-self:stretch}html.app body{padding-bottom:100px}html.app body:has(.modal:not([hidden])) .views{display:none!important}</style><style id="navcss">.views{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:column}.views{flex-wrap:nowrap!important;max-width:100%;box-sizing:border-box}.views .view{flex:1 1 0!important;min-width:0!important;padding-left:4px!important;padding-right:4px!important;gap:4px!important;white-space:nowrap;justify-content:center;font-size:clamp(11px,2.8vw,14px)!important}.views .view svg{flex:none}@media(max-width:420px){.views .view{font-size:11px!important}.views .view svg{width:16px;height:16px}}</style><style id="modalhide">body:has(.modal:not([hidden])) .views{display:none!important}body:has(.modal:not([hidden])) #chDock{display:none!important}</style><link rel="stylesheet" href="shopplus.css?v=1202d"></head><body>
 <title>Student Island · Teacher</title>
 <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="logo.svg" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="fav-96.png"><link rel="icon" type="image/png" sizes="192x192" href="fav-192.png"><link rel="apple-touch-icon" href="logo-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1560,7 +1565,7 @@ header.book .pi-badge { background: url(logo.svg) center/cover no-repeat !import
 window.__ready = new Promise(r => { window.__resolveClaude = r; });
 window.claude = { use: async n => (await window.__ready).use(n) };
 </script>
-<script src="hats.js?v=1202c"></script>
+<script src="hats.js?v=1202d"></script>
 <script>
 const POSITIVE = [
   { title: "Active Participation", xp: 10 },
@@ -2742,7 +2747,7 @@ function playUnlocks() {
 let wcSel = new Set();
 const classList = () => students.filter(s => s.cls === cls).sort((a, b) => a.name.localeCompare(b.name));
 /* Absent today (attendance "Absent" or "Absent, in school"): greyed out in the list, left out of Whole class, the picker and groups. */
-function isAbsent(st) { try { const d = att.get(todayStr() + "_" + st.cls), v = d && d.m && d.m[st.id]; return v === "a" || v === "s"; } catch { return false; } }
+function isAbsent(st) { try { const d = att.get(todayStr() + "_" + st.cls), v = d && d.m && d.m[st.id]; return v === "a" || v === "s" || v === "e"; } catch { return false; } }
 const presentList = () => classList().filter(s => !isAbsent(s));
 window.__isAbsent = isAbsent;
 /* Short display names for one class: first name + father's first letter ("Ahmed M."). If two students end up with the same label, both show first name + family name instead. */
@@ -3136,7 +3141,7 @@ function renderReport() {
     ${d.groups.length ? `<h4>Behaviour summary</h4><div class="rep-grp">${d.groups.map(g => `<span class="${g.xp < 0 ? "r" : "g"}">${esc(g.title)} ×${g.n} <b>${g.xp > 0 ? "+" : ""}${g.xp}</b></span>`).join("")}</div>` : ""}
     ${bs.length ? `<h4>Badges</h4><div class="rep-grp">${bs.map(x => `<span class="g">${x.tier.name}: ${esc(x.b.title)} (${x.n}×)</span>`).join("")}</div>` : ""}
     ${(() => { const fd = reportRange === "all" ? "0000-00-00" : new Date(d.from).toISOString().slice(0, 10), a = attStats(st, fd), tt = studentTests(st, fd);
-      return (a.n ? `<h4>Attendance</h4><div class="rep-grp"><span class="g">Present ${a.p}</span><span>Late ${a.l}</span><span class="r">Absent ${a.a}</span>${a.s ? `<span>Absent, in school ${a.s}</span>` : ""}<span>Rate <b>${a.rate}%</b></span></div>` : "")
+      return (a.n || a.e ? `<h4>Attendance</h4><div class="rep-grp"><span class="g">Present ${a.p}</span><span>Late ${a.l}</span><span class="r">Absent ${a.a}</span>${a.s ? `<span>Absent, in school ${a.s}</span>` : ""}${a.e ? `<span>Absent with permission ${a.e}</span>` : ""}${a.n ? `<span>Rate <b>${a.rate}%</b></span>` : ""}</div>` : "")
         + (tt.length ? `<h4>Test marks</h4><table class="rep-tbl"><thead><tr><th>Date</th><th>Test</th><th>Mark</th><th>Class avg</th></tr></thead><tbody>${tt.map(x => `<tr><td>${shortDay(x.date)}</td><td>${esc(x.title)}</td><td class="xpc">${x.score}/${x.max} (${Math.round(x.pct)}%)</td><td class="xpc">${x.avg === null ? "" : x.avg + "%"}</td></tr>`).join("")}</tbody></table>` : ""); })()}
     ${(() => { const o = outsOf(st, d.from); if (!o.length) return ""; const tot = o.reduce((a, x) => a + x.sec, 0);
       return `<h4>Time out of class</h4><div class="rep-grp"><span>Times out <b>${o.length}</b></span><span>Total <b>${fmtOut(tot)}</b></span><span>Average <b>${fmtOut(Math.round(tot / o.length))}</b></span></div><table class="rep-tbl"><thead><tr><th>Date and time</th><th>Where</th><th>Time out</th></tr></thead><tbody>${o.map(x => `<tr><td>${esc(fmtDT(x.at))}</td><td>${esc(OUT_R[x.r] || x.r || "Out")}</td><td class="xpc">${fmtOut(x.sec)}</td></tr>`).join("")}</tbody></table>`; })()}
@@ -3153,7 +3158,7 @@ function reportText(st) {
   return `STUDENT REPORT: ${st.name}\nClass ${st.cls} · Level ${level(st.xp)} · ${st.xp} XP\nPeriod: ${reportRange === "all" ? "all recorded entries" : RANGES.find(x => x[0] === reportRange)[1]}\nMade: ${fmtD(Date.now())}\n\n`
     + `Entries: ${d.n} | XP earned: +${d.pos} | XP deducted: ${d.neg} | XP spent in shop: ${d.spent}\n\n`
     + (() => { const fd = reportRange === "all" ? "0000-00-00" : new Date(d.from).toISOString().slice(0, 10), a = attStats(st, fd), tt = studentTests(st, fd);
-      return (a.n ? `Attendance: present ${a.p}, late ${a.l}, absent ${a.a}${a.s ? `, absent but in school ${a.s}` : ""} (${a.rate}%)\n\n` : "") + (tt.length ? "Test marks:\n" + tt.map(x => `  - ${x.date} ${x.title}: ${x.score}/${x.max} (${Math.round(x.pct)}%), class average ${x.avg === null ? "n/a" : x.avg + "%"}`).join("\n") + "\n\n" : ""); })()
+      return (a.n || a.e ? `Attendance: present ${a.p}, late ${a.l}, absent ${a.a}${a.s ? `, absent but in school ${a.s}` : ""}${a.e ? `, absent with permission ${a.e}` : ""}${a.n ? ` (${a.rate}%)` : ""}\n\n` : "") + (tt.length ? "Test marks:\n" + tt.map(x => `  - ${x.date} ${x.title}: ${x.score}/${x.max} (${Math.round(x.pct)}%), class average ${x.avg === null ? "n/a" : x.avg + "%"}`).join("\n") + "\n\n" : ""); })()
     + (() => { const o = outsOf(st, d.from); if (!o.length) return ""; const tot = o.reduce((a, x) => a + x.sec, 0);
       return `Time out of class: ${o.length} times, total ${fmtOut(tot)}, average ${fmtOut(Math.round(tot / o.length))}\n` + o.slice().reverse().map(x => `  - ${fmtDT(x.at)} | ${OUT_R[x.r] || x.r || "Out"} | ${fmtOut(x.sec)}`).join("\n") + "\n\n"; })()
     + (d.groups.length ? "Summary:\n" + d.groups.map(g => `  - ${g.title} ×${g.n} (${g.xp > 0 ? "+" : ""}${g.xp})`).join("\n") + "\n\n" : "")
@@ -3227,7 +3232,7 @@ function subBar(k, label, left) {
   return `<div class="sub-bar"><button class="primary" type="button" data-act="hubSubmit" data-k="${k}" ${st.s === "busy" ? "disabled" : ""}>${st.s === "ok" ? "✓ Submitted" : label}</button><span class="sub-msg ${st.s || ""}" role="status">${msg}</span></div>`;
 }
 function attStats(st, fromDate) {
-  const r = { p: 0, l: 0, a: 0, s: 0 };
+  const r = { p: 0, l: 0, a: 0, s: 0, e: 0 };   // e = absent with permission: shown, but kept out of the attendance rate
   att.forEach(d => { if (d.cls === st.cls && d.date >= fromDate && d.m && r[d.m[st.id]] !== undefined) r[d.m[st.id]]++; });
   r.n = r.p + r.l + r.a + r.s; r.rate = r.n ? Math.round((r.p + r.l) / r.n * 100) : null;
   return r;
@@ -3429,7 +3434,7 @@ if (document.body) ftBuild(); else document.addEventListener("DOMContentLoaded",
 window.ftAttach = parent => { ftBuild(); const w = $("ftWrap"); if (w && parent && w.parentNode !== parent) { parent.appendChild(w); w.style.zIndex = parent === document.body ? "" : "20"; } ftOpen(false); };
 function makeGroups() {
   const size = Number(($("grpSize") || {}).value) || 4, d = attDoc(todayStr(), cls);
-  const pool = clsStu(cls).filter(s => !["a", "s"].includes((d.m || {})[s.id]));
+  const pool = clsStu(cls).filter(s => !["a", "s", "e"].includes((d.m || {})[s.id]));
   const a = [...pool]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   const n = Math.max(1, Math.round(a.length / size)), groups = Array.from({ length: n }, () => []);
   a.forEach((s, i) => groups[i % n].push(s.id));
@@ -3479,12 +3484,18 @@ function hubInsights() {
 }
 function hubAtt() {
   const d = attDoc(attDate, cls), list = clsStu(cls), m = d.m || {}, cnt = k => list.filter(s => m[s.id] === k).length;
-  const isT = attDate === todayStr();
+  const isT = attDate === todayStr(), unm = list.length - cnt("p") - cnt("l") - cnt("a") - cnt("s") - cnt("e");
+  const dayOf = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Bahrain" }), mins = sec => sec < 60 ? sec + " s" : Math.round(sec / 60) + " min";
+  const outOf = s => (s.outs || []).filter(o => dayOf(o.at) === attDate);   // the bathroom / water / nurse clock from My lessons
+  const outTot = list.reduce((a, s) => a + outOf(s).reduce((b, o) => b + o.sec, 0), 0);
+  const outCell = s => { const o = outOf(s), tot = o.reduce((b, x) => b + x.sec, 0), tip = o.map(x => `${OUT_R[x.r] || "Out"} ${mins(x.sec)}`).join(", ");
+    return `<span class="outc${o.length ? " has" : ""}" title="${esc(tip || "Time out of the class")}">Out <b>${o.length ? mins(tot) : "–"}</b>${o.length > 1 ? `<small>×${o.length}</small>` : ""}</span>`; };
   return `<section class="card"><div class="hub-bar"><button class="ghost small" data-act="attDay" data-n="-1" aria-label="Previous day">‹</button><input type="date" id="attDate" value="${attDate}"><button class="ghost small" data-act="attDay" data-n="1" aria-label="Next day">›</button>${isT ? "" : `<button class="ghost small" data-act="attToday">Today</button>`}</div>
     <h3>${dayLabel(attDate)} · ${cls}</h3>
-    <div class="rep-sum"><div class="g"><b>${cnt("p")}</b><span>present</span></div><div><b>${cnt("l")}</b><span>late</span></div><div class="r"><b>${cnt("a")}</b><span>absent</span></div><div class="s"><b>${cnt("s")}</b><span>absent, in school</span></div><div><b>${list.length - cnt("p") - cnt("l") - cnt("a") - cnt("s")}</b><span>not marked</span></div></div>
+    <div class="rep-sum"><div class="g"><b>${cnt("p")}</b><span>present</span></div><div><b>${cnt("l")}</b><span>late</span></div><div class="r"><b>${cnt("a")}</b><span>absent</span></div><div class="s"><b>${cnt("s")}</b><span>absent, in school</span></div><div><b>${cnt("e")}</b><span>absent, with permission</span></div><div><b>${unm}</b><span>not marked</span></div><div><b>${outTot ? Math.round(outTot / 60) : 0}</b><span>min out of class</span></div></div>
+    <p class="rep-note att-key"><b>P</b> present · <b>L</b> late · <b>A</b> absent · <b>S</b> absent, in school · <b>AP</b> absent with permission</p>
     ${readOnly ? "" : `<div class="sbtns" style="justify-content:flex-start;margin:0"><button class="primary small" data-act="attAll">Mark everyone present</button><button class="ghost small" type="button" data-nm="late">✉ Email late students</button></div>`}
-    <div class="hlist">${list.map(s => hubStudentRow(s, `<span class="seg">${[["p", "Present"], ["l", "Late"], ["a", "Absent"], ["s", "Absent, in school"]].map(([k, l]) => `<button class="sg ${k}" data-act="attSet" data-id="${s.id}" data-s="${k}" aria-pressed="${m[s.id] === k}" ${readOnly ? "disabled" : ""}>${l}</button>`).join("")}</span>`)).join("")}</div>${subBar("att", "Submit attendance", list.length - cnt("p") - cnt("l") - cnt("a") - cnt("s"))}</section>`;
+    <div class="hlist att-list">${list.map(s => hubStudentRow(s, `<span class="hrr">${outCell(s)}<span class="seg">${[["p", "P", "Present"], ["l", "L", "Late"], ["a", "A", "Absent"], ["s", "S", "Absent, in school"], ["e", "AP", "Absent with permission"]].map(([k, i, l]) => `<button class="sg ${k}" data-act="attSet" data-id="${s.id}" data-s="${k}" aria-pressed="${m[s.id] === k}" title="${l}" aria-label="${l}" ${readOnly ? "disabled" : ""}>${i}</button>`).join("")}</span></span>`)).join("")}</div>${subBar("att", "Submit attendance", unm)}</section>`;
 }
 function hubHw() {
   const list = [...hw.entries()].filter(([, d]) => d.cls === cls).sort((a, b) => (b[1].due || "").localeCompare(a[1].due || ""));
@@ -3571,7 +3582,7 @@ function hubGrades() {
 
 function grLoadLib() {
   if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1202c"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1202d"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
 }
 async function grXlsx(btn) {
   const keep = cls;
@@ -4766,13 +4777,13 @@ document.getElementById("expBtn")?.addEventListener("click", async () => {
     <div class="acts noprint"><button class="ghost" id="lgPrint" type="button">Print this list</button><button class="ghost" id="lgClose" type="button">Close</button></div>
   </div>
 </div>
-<script src="shopplus.js?v=1202c"></script>
-<script type="module" src="teacher.js?v=1202c"></script>
-<script src="mylessons.js?v=1202c"></script>
-<script src="notify.js?v=1202c"></script>
+<script src="shopplus.js?v=1202d"></script>
+<script type="module" src="teacher.js?v=1202d"></script>
+<script src="mylessons.js?v=1202d"></script>
+<script src="notify.js?v=1202d"></script>
 <script>try{if(localStorage.getItem("si_ftall")==="1")document.documentElement.classList.add("ft-all")}catch(e){}
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="ftAllChk"){var on=e.target.checked;try{localStorage.setItem("si_ftall",on?"1":"0")}catch(x){}document.documentElement.classList.toggle("ft-all",on)}});</script>
-<script src="newdesign.js?v=1202c"></script>
+<script src="newdesign.js?v=1202d"></script>
 
 <script>
 /* Post a certificate straight to Google Classroom.
