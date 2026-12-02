@@ -48,6 +48,7 @@
 .ml-o b{white-space:nowrap}.ml-o span{opacity:.8;font-weight:600}.ml-o time{font:800 18px ui-rounded,system-ui;font-variant-numeric:tabular-nums;margin-left:auto}
 .ml-o button{font:inherit;font-weight:800;border-radius:999px;border:2px solid #15803d;background:#15803d;color:#fff;padding:6px 14px;cursor:pointer;min-height:38px}
 .ml-o button.c{border-color:#9ca3af;background:#fff;color:#374151;padding:6px 10px}
+.ml-om{justify-self:start;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;min-height:34px;border-radius:999px;border:2px solid #f59e0b;background:#fff7e0;color:#4a3000;font:800 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}.ml-om time{font-variant-numeric:tabular-nums}
 .ml-pill.warn{background:#b91c1c;animation:mlp 1s infinite}
 .ml-pill[hidden]{display:none}
 @keyframes mlp{50%{transform:scale(1.06)}}
@@ -184,6 +185,7 @@
      Tap a name when he leaves, tap Back when he returns. The time away is saved on the student (st.outs) and shows in his report.
      Who is out right now lives in localStorage, so closing the lesson or reloading the page does not lose the running clocks. */
   const REASONS = [["bathroom", "Bathroom", "🚻"], ["water", "Water", "💧"], ["nurse", "Nurse", "🩺"], ["mustafa", "Mr Mustafa", "👨‍🏫"]];
+  const outMin = new Set();   // students whose yellow card is folded into a small chip (the clock keeps running)
   const OUTK = "ml_out_v1", reasonName = k => (REASONS.find(r => r[0] === k) || [0, k || "Out"])[1];
   const outList = () => { try { const a = JSON.parse(localStorage.getItem(OUTK) || "[]"); return Array.isArray(a) ? a.filter(o => o && o.sid && Number(o.at) > 0) : []; } catch { return []; } };
   const outSet = a => { try { localStorage.setItem(OUTK, JSON.stringify(a)); } catch {} };
@@ -193,9 +195,9 @@
   function paintOut() {
     const box = $$("mlOut"); if (!box) return; const L = outList();
     box.hidden = !L.length;
-    box.innerHTML = L.map(o => `<div class="ml-o"><b>${E(o.name)}</b><span>${E(reasonName(o.r))}</span><time data-at="${o.at}">${clock(Date.now() - o.at)}</time><button type="button" data-o="back" data-id="${E(o.sid)}">Back</button><button type="button" class="c" data-o="cancel" data-id="${E(o.sid)}" aria-label="Cancel, ${E(o.name)} did not go out" title="Tapped by mistake? Remove without saving">✕</button></div>`).join("");
+    box.innerHTML = L.map(o => outMin.has(o.sid) ? `<button type="button" class="ml-om" data-o="open" data-id="${E(o.sid)}" title="${E(o.name)}: tap to open and press Back">${E(String(o.name).split(" ")[0])} <time data-at="${o.at}">${clock(Date.now() - o.at)}</time></button>` : `<div class="ml-o"><b>${E(o.name)}</b><span>${E(reasonName(o.r))}</span><time data-at="${o.at}">${clock(Date.now() - o.at)}</time><button type="button" data-o="back" data-id="${E(o.sid)}">Back</button><button type="button" class="c" data-o="min" data-id="${E(o.sid)}" aria-label="Make it small" title="Make it small. The clock keeps running.">–</button><button type="button" class="c" data-o="cancel" data-id="${E(o.sid)}" aria-label="Cancel, ${E(o.name)} did not go out" title="Tapped by mistake? Remove without saving">✕</button></div>`).join("");
   }
-  function tickOut() { if (!ov) return; ov.querySelectorAll(".ml-o time[data-at]").forEach(t => { t.textContent = clock(Date.now() - Number(t.dataset.at)); }); }
+  function tickOut() { if (!ov) return; ov.querySelectorAll("#mlOut time[data-at]").forEach(t => { t.textContent = clock(Date.now() - Number(t.dataset.at)); }); }
   function goOut(st) {
     if (typeof readOnly !== "undefined" && readOnly) { note = "View only."; return paint(); }
     const L = outList(); if (L.some(o => o.sid === st.id)) return;
@@ -204,6 +206,7 @@
   }
   async function comeBack(id, record) {
     const L = outList(), o = L.find(x => x.sid === id); if (!o) return;
+    outMin.delete(id);
     if (record === false) { outSet(L.filter(x => x !== o)); paintOut(); note = "Removed. Nothing was saved."; return paint(); }
     const st = allStudents().find(s => s.id === id);
     if (!st) { note = "Could not find " + o.name + " on this page. Tap Back again in a moment."; return paint(); }
@@ -291,7 +294,7 @@
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
-    const oc = e.target.closest("[data-o]"); if (oc) { comeBack(oc.dataset.id, oc.dataset.o === "back"); return; }
+    const oc = e.target.closest("[data-o]"); if (oc) { const k = oc.dataset.o; if (k === "min") { outMin.add(oc.dataset.id); paintOut(); } else if (k === "open") { outMin.delete(oc.dataset.id); paintOut(); } else comeBack(oc.dataset.id, k === "back"); return; }
     const b = e.target.closest("[data-a]"); if (!b || !panel || !panel.contains(b)) return;
     const a = b.dataset.a;
     if (a === "cls") { sel = b.dataset.c; current = null; openSid = ""; note = ""; wcSel = new Set(inClass(sel).filter(x => !absent(x)).map(x => x.id)); paint(); }
