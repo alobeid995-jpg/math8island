@@ -12,7 +12,7 @@
   window.__setView = v => { view = v; try { localStorage.setItem("xp_view", v); } catch {} render(); };
   const $$ = id => document.getElementById(id);
   const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let ov = null, panel = null, sel = "", openSid = "", note = "", pickBusy = false, current = null, timer = 0, lastAuto = "", rc = "", wcView = false, wcSel = new Set(), wcB = "p0", wcAmt = "", wcWhy = "", fw = null, fwOpen = false, fwStage = null;
+  let ov = null, panel = null, sel = "", openSid = "", note = "", pickBusy = false, current = null, timer = 0, lastAuto = "", rc = "", wcView = false, wcSel = new Set(), wcB = "p0", wcAmt = "", wcWhy = "", fw = null, fwOpen = false, fwStage = null, outView = false, outTimer = 0, outR = (() => { try { return localStorage.getItem("ml_outr") || "bathroom"; } catch { return "bathroom"; } })();
 
   function css() {
     if ($$("mlCss")) return;
@@ -25,8 +25,19 @@
 .ml-fab.x{top:10px;right:10px}.ml-fab.f{top:10px;right:66px}.ml-fab.o{top:10px;right:122px;text-decoration:none}
 .ml-stu{position:absolute;z-index:4;right:10px;bottom:96px;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:linear-gradient(145deg,#2563eb,#7c3aed);padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s}
 .ml-stu:hover,.ml-stu:focus-visible{transform:scale(1.1)}.ml-stu svg{width:36px;height:36px}.ml-stu[hidden]{display:none}
-.ml-pill{position:absolute;z-index:2;left:10px;top:10px;padding:6px 12px;border-radius:999px;background:rgba(19,33,63,.82);color:#fff;font:700 14px system-ui;border:2px solid #fff;opacity:.8}
+.ml-info{position:absolute;z-index:2;left:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(300px,30%);pointer-events:none}
+.ml-date{padding:6px 12px;border-radius:999px;background:rgba(19,33,63,.82);color:#fff;font:700 14px system-ui;border:2px solid #fff;opacity:.9}
+.ml-ttl{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 700px);min-width:0;padding:8px 22px;border-radius:16px;background:rgba(19,33,63,.84);color:#fff;border:2px solid #fff;font:800 20px/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+@media (max-width:900px){.ml-ttl{top:60px;max-width:calc(100% - 20px)}.ml-info{max-width:calc(100% - 20px)}}
+.ml-out{display:grid;gap:6px;pointer-events:auto;min-width:230px}.ml-out[hidden]{display:none}
+.ml-o{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:16px;background:#fff7e0;color:#4a3000;border:2px solid #f59e0b;font:700 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.ml-o b{white-space:nowrap}.ml-o span{opacity:.8;font-weight:600}.ml-o time{font:800 18px ui-rounded,system-ui;font-variant-numeric:tabular-nums;margin-left:auto}
+.ml-o button{font:inherit;font-weight:800;border-radius:999px;border:2px solid #15803d;background:#15803d;color:#fff;padding:6px 14px;cursor:pointer;min-height:38px}
+.ml-o button.c{border-color:#9ca3af;background:#fff;color:#374151;padding:6px 10px}
+.ml-fab.g{top:10px;right:122px}
+.ml-pill{position:static;padding:6px 12px;border-radius:999px;background:rgba(19,33,63,.82);color:#fff;font:700 14px system-ui;border:2px solid #fff;opacity:.8}
 .ml-pill.warn{background:#b91c1c;opacity:1;animation:mlp 1s infinite}
+.ml-pill[hidden]{display:none}
 @keyframes mlp{50%{transform:scale(1.06)}}
 .ml-p{position:absolute;z-index:3;top:66px;right:0;bottom:0;width:min(370px,100%);background:var(--card,#fff);color:var(--ink,#17233b);border-left:3px solid var(--ink,#17233b);display:flex;flex-direction:column;font:15px system-ui,sans-serif}
 .ml-p[hidden]{display:none}
@@ -161,6 +172,40 @@
   }
   function undoLast(st) { try { undo(st.id); note = "Last change removed."; } catch { note = "Could not undo."; } paint(); }
 
+  /* ---------- students going out of the room (bathroom, water, nurse, Mr Mustafa) ----------
+     Tap a name when he leaves, tap Back when he returns. The time away is saved on the student (st.outs) and shows in his report.
+     Who is out right now lives in localStorage, so closing the lesson or reloading the page does not lose the running clocks. */
+  const REASONS = [["bathroom", "Bathroom", "🚻"], ["water", "Water", "💧"], ["nurse", "Nurse", "🩺"], ["mustafa", "Mr Mustafa", "👨‍🏫"]];
+  const OUTK = "ml_out_v1", reasonName = k => (REASONS.find(r => r[0] === k) || [0, k || "Out"])[1];
+  const outList = () => { try { const a = JSON.parse(localStorage.getItem(OUTK) || "[]"); return Array.isArray(a) ? a.filter(o => o && o.sid && Number(o.at) > 0) : []; } catch { return []; } };
+  const outSet = a => { try { localStorage.setItem(OUTK, JSON.stringify(a)); } catch {} };
+  const isOut = id => outList().some(o => o.sid === id);
+  const clock = ms => { const n = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), s = n % 60, p = v => String(v).padStart(2, "0"); return (h ? h + ":" + p(m) : p(m)) + ":" + p(s); };
+  const durText = sec => sec < 60 ? sec + " s" : Math.floor(sec / 60) + " min" + (sec % 60 ? " " + sec % 60 + " s" : "");
+  function paintOut() {
+    const box = $$("mlOut"); if (!box) return; const L = outList();
+    box.hidden = !L.length;
+    box.innerHTML = L.map(o => `<div class="ml-o"><b>${E(o.name)}</b><span>${E(reasonName(o.r))}</span><time data-at="${o.at}">${clock(Date.now() - o.at)}</time><button type="button" data-o="back" data-id="${E(o.sid)}">Back</button><button type="button" class="c" data-o="cancel" data-id="${E(o.sid)}" aria-label="Cancel, ${E(o.name)} did not go out" title="Tapped by mistake? Remove without saving">✕</button></div>`).join("");
+  }
+  function tickOut() { if (!ov) return; ov.querySelectorAll(".ml-o time[data-at]").forEach(t => { t.textContent = clock(Date.now() - Number(t.dataset.at)); }); }
+  function goOut(st) {
+    if (typeof readOnly !== "undefined" && readOnly) { note = "View only."; return paint(); }
+    const L = outList(); if (L.some(o => o.sid === st.id)) return;
+    L.push({ sid: st.id, name: st.name, cls: st.cls, r: outR, at: Date.now() }); outSet(L);
+    note = `${st.name} went out.`; outView = false; if (panel) panel.hidden = true; paintOut(); paint();
+  }
+  async function comeBack(id, record) {
+    const L = outList(), o = L.find(x => x.sid === id); if (!o) return;
+    if (record === false) { outSet(L.filter(x => x !== o)); paintOut(); note = "Removed. Nothing was saved."; return paint(); }
+    const st = allStudents().find(s => s.id === id);
+    if (!st) { note = "Could not find " + o.name + " on this page. Tap Back again in a moment."; return paint(); }
+    outSet(L.filter(x => x !== o)); paintOut();
+    const sec = Math.max(0, Math.round((Date.now() - o.at) / 1000));
+    st.outs = (st.outs || []).concat({ r: o.r, at: o.at, sec }).slice(-300);
+    note = `${st.name} is back after ${durText(sec)}.`; if (panel && !panel.hidden) paint();
+    try { await save(st); } catch {}
+  }
+
   /* ---------- the overlay ---------- */
   function openLesson(l) {
     if (!l) return; css();
@@ -173,18 +218,21 @@
       <button class="ml-fab p" type="button" data-mlx="pen" aria-label="Pen and eraser" title="Pen and eraser">✎</button>
       <button class="ml-fab f" type="button" data-mlx="full" aria-label="Full screen" title="Full screen">⛶</button>
       <button class="ml-stu" type="button" data-mlx="panel" aria-label="Students" title="Students">${STU}</button>
-      <div class="ml-pill" id="mlPill" hidden></div>
+      <button class="ml-fab g" type="button" data-mlx="out" aria-label="A student is going out" title="A student is going out">🚪</button>
+      <div class="ml-ttl" id="mlTtl">${E(l.title)}</div>
+      <div class="ml-info"><div class="ml-date" id="mlDate"></div><div class="ml-pill" id="mlPill" hidden></div><div class="ml-out" id="mlOut" hidden aria-label="Students out of the class"></div></div>
       <aside class="ml-p" id="mlPanel" hidden aria-label="Class panel"></aside>`;
     if (l.html) { const base = '<base href="' + location.href.replace(/[^/]*$/, "") + '">'; ov.querySelector("iframe").srcdoc = /<head[^>]*>/i.test(l.html) ? l.html.replace(/<head[^>]*>/i, m0 => m0 + base) : base + l.html; }
     document.body.appendChild(ov); document.body.classList.add("wk-noscroll");
-    panel = ov.querySelector("#mlPanel"); sel = auto() || (typeof cls !== "undefined" ? cls : classes()[0]) || ""; lastAuto = auto() || ""; openSid = ""; note = ""; current = null; rc = sel; wcView = false; wcSel = new Set(inClass(sel).map(x => x.id)); fNote = ""; fwOpen = false;
+    panel = ov.querySelector("#mlPanel"); sel = auto() || (typeof cls !== "undefined" ? cls : classes()[0]) || ""; lastAuto = auto() || ""; openSid = ""; note = ""; current = null; rc = sel; wcView = false; wcSel = new Set(inClass(sel).map(x => x.id)); fNote = ""; fwOpen = false; outView = false;
     setupFloat(); setupPen(); setupTimer(); ov.addEventListener("click", onClick); ov.addEventListener("input", e => { if (e.target.id === "mlWcAmt") wcAmt = e.target.value; if (e.target.id === "mlWcWhy") wcWhy = e.target.value; });
     ov.addEventListener("change", e => { if (e.target.id === "mlWcB") { wcB = e.target.value; paint(); } });
     try { (ov.requestFullscreen || ov.webkitRequestFullscreen || (() => Promise.reject())).call(ov).catch(() => {}); } catch {}
     clearInterval(timer); timer = setInterval(tick, 5000); tick();
+    clearInterval(outTimer); outTimer = setInterval(tickOut, 1000); paintOut();
   }
   function close(silent) {
-    clearInterval(timer);
+    clearInterval(timer); clearInterval(outTimer);
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
     if (window.ftAttach) window.ftAttach(document.body);
     if (ov) { ov.remove(); ov = null; panel = null; }
@@ -192,6 +240,7 @@
   }
   function tick() {
     if (!ov) return;
+    const dt = $$("mlDate"); if (dt) dt.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bahrain" });
     const pill = $$("mlPill"), r = (() => { try { return window.__liveLesson && window.__liveLesson(); } catch { return null; } })();
     if (pill) {
       if (r && r.now) { pill.hidden = false; pill.textContent = `${r.cls} · ${r.left} min left`; pill.classList.toggle("warn", r.left <= 5); }
@@ -209,10 +258,16 @@
       if (k === "full") { if (document.fullscreenElement) document.exitFullscreen(); else { try { (ov.requestFullscreen || ov.webkitRequestFullscreen).call(ov); } catch {} } return; }
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); return; }
       if (k === "hide") { panel.hidden = true; return; }
+      if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); return; }
     }
+    const oc = e.target.closest("[data-o]"); if (oc) { comeBack(oc.dataset.id, oc.dataset.o === "back"); return; }
     const b = e.target.closest("[data-a]"); if (!b || !panel || !panel.contains(b)) return;
     const a = b.dataset.a;
     if (a === "cls") { sel = b.dataset.c; current = null; openSid = ""; note = ""; wcSel = new Set(inClass(sel).filter(x => !absent(x)).map(x => x.id)); paint(); }
+    else if (a === "out") { outView = true; wcView = false; note = ""; paint(); }
+    else if (a === "outback") { outView = false; note = ""; paint(); }
+    else if (a === "outr") { outR = b.dataset.r; try { localStorage.setItem("ml_outr", outR); } catch {} paint(); }
+    else if (a === "outgo") { const st = allStudents().find(s => s.id === b.dataset.id); if (st) goOut(st); }
     else if (a === "wc") { wcView = true; wcSel = new Set(inClass(sel).filter(x => !absent(x)).map(x => x.id)); note = ""; paint(); }
     else if (a === "wcback") { wcView = false; note = ""; paint(); }
     else if (a === "wct") { wcSel.has(b.dataset.id) ? wcSel.delete(b.dataset.id) : wcSel.add(b.dataset.id); paint(); }
@@ -271,7 +326,15 @@
         <div class="ml-chips2">${list.map(x => `<button class="ml-chip" type="button" data-a="wct" data-id="${E(x.id)}" aria-pressed="${wcSel.has(x.id)}">${E(LB.get(x.id) || x.name.split(" ")[0])}</button>`).join("")}</div>
         <p style="margin:0;font-size:13px">Tap a name to leave that student out.${all.length > list.length ? ` ${all.length - list.length} absent student(s) are not shown.` : ""}</p>
         <button class="ml-b g" type="button" data-a="wcgo">Give XP</button></div>`;
-    } else body = `<button class="ml-b g ml-wcb" type="button" data-a="wc">Whole class XP…</button>` + (all.length ? all.map(st => `<div class="ml-r"${absent(st) ? ' style="opacity:.45;filter:grayscale(1)"' : ""}><button class="ml-rh" type="button" data-a="row" data-id="${E(st.id)}" aria-expanded="${openSid === st.id}" title="${E(st.name)}"><b>${E(LB.get(st.id) || st.name)}${absent(st) ? " · absent" : ""}</b><span>${st.xp} XP</span></button>${openSid === st.id ? `<div class="ml-ex">${awardsHTML(st)}</div>` : ""}</div>`).join("")               : `<p>No students in ${E(sel)}.</p>`);
+    } else if (outView) {
+      const busy = new Set(outList().map(o => o.sid)), here = list.filter(x => !busy.has(x.id));
+      body = `<div class="ml-ex"><button class="ml-b s" type="button" data-a="outback" style="justify-self:start">← Students</button>
+        <b>Where is the student going?</b>
+        <div class="ml-chips2">${REASONS.map(([k, l, ic]) => `<button class="ml-chip" type="button" data-a="outr" data-r="${k}" aria-pressed="${outR === k}">${ic} ${l}</button>`).join("")}</div>
+        <b>Tap the student's name</b>
+        <div class="ml-chips2">${here.length ? here.map(x => `<button class="ml-chip" type="button" data-a="outgo" data-id="${E(x.id)}">${E(LB.get(x.id) || x.name.split(" ")[0])}</button>`).join("") : `<span>${list.length ? "Everyone in this class is already out." : "No present students in " + E(sel) + "."}</span>`}</div>
+        <p style="margin:0;font-size:13px">The clock starts when you tap the name. Press Back on the yellow card when he returns. The time is saved in his report.</p></div>`;
+    } else body = `<button class="ml-b g ml-wcb" type="button" data-a="wc">Whole class XP…</button><button class="ml-b ml-wcb" type="button" data-a="out">🚪 Student going out…</button>` + (all.length ? all.map(st => `<div class="ml-r"${absent(st) ? ' style="opacity:.45;filter:grayscale(1)"' : ""}><button class="ml-rh" type="button" data-a="row" data-id="${E(st.id)}" aria-expanded="${openSid === st.id}" title="${E(st.name)}"><b>${E(LB.get(st.id) || st.name)}${absent(st) ? " · absent" : ""}${isOut(st.id) ? " · out" : ""}</b><span>${st.xp} XP</span></button>${openSid === st.id ? `<div class="ml-ex">${awardsHTML(st)}</div>` : ""}</div>`).join("")               : `<p>No students in ${E(sel)}.</p>`);
     panel.innerHTML = `<div class="ml-h"><b>${E(sel)}${auto() === sel ? " · now" : ""}</b><button class="ml-t" type="button" data-mlx="hide" aria-label="Hide the panel">Hide ✕</button></div>
       <div class="ml-chips">${classes().map(c => `<button class="ml-c" type="button" data-a="cls" data-c="${E(c)}" aria-pressed="${c === sel}">${E(c)}</button>`).join("")}</div>
       <div class="ml-note" role="status">${E(note)}</div><div class="ml-body">${body}</div>`;
@@ -292,7 +355,7 @@
      Fast: finished strokes live on a hidden layer, and each frame only the stroke being drawn is added on top, so long lessons never slow down. */
   function setupPen() {
     if (!document.getElementById("mlPenCss")) { const st = document.createElement("style"); st.id = "mlPenCss";
-      st.textContent = ".ml-fab.p{top:10px;right:122px}.ml-fab.o{right:178px}.ml-fab.p.on{background:#f59e0b;color:#13213f;opacity:1}.ml-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.ml-cv.on{pointer-events:auto;cursor:crosshair}"
+      st.textContent = ".ml-fab.p{top:auto;bottom:24px;right:10px;width:58px;height:58px;font-size:26px;opacity:.9;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ml-fab.o{right:178px}.ml-fab.p.on{background:#f59e0b;color:#13213f;opacity:1}.ml-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.ml-cv.on{pointer-events:auto;cursor:crosshair}"
         + ".ml-pen{position:absolute;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px 10px;align-items:flex-end;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);padding:6px 14px 8px;border-radius:22px;background:linear-gradient(#1b2d57,#13213f);border:2px solid #fff;box-shadow:0 8px 28px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none}.ml-pen[hidden]{display:none}"
         + ".ml-tools{display:flex;gap:2px;align-items:flex-end;height:74px;overflow:hidden;padding:0 4px;border-radius:14px 14px 0 0}.ml-tl{position:relative;width:34px;height:74px;border:0;background:none;padding:0;cursor:pointer;transform:translateY(22px);transition:transform .14s ease-out}.ml-tl svg{width:34px;height:74px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}.ml-tl:hover{transform:translateY(14px)}.ml-tl.sel{transform:translateY(0)}"
         + ".ml-sp{width:2px;align-self:stretch;margin:6px 0;background:rgba(255,255,255,.22);border-radius:2px}.ml-cols{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;padding:8px 0}.ml-pen .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.5)}.ml-pen .sw.sel{outline:3px solid #f59e0b;outline-offset:2px;transform:scale(1.12)}"
