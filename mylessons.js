@@ -38,6 +38,7 @@
 .penon .ml-dock.b{bottom:86px}.penon .ml-hd.b{bottom:74px}
 .ml-dk{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:700 22px/1 system-ui;cursor:pointer;display:grid;place-items:center;padding:0;text-decoration:none}
 .ml-dk svg{width:28px;height:28px}.ml-dk:hover{background:rgba(255,255,255,.24)}.ml-dk.on{background:#FFC83D;color:#0f172a}
+.ml-ov #ftWrap.mlhide:not(.ring){display:none!important}
 .ml-dkp{display:block;flex:none;border-radius:3px;background:#FFC83D;animation:mlDkp 10s linear forwards}
 .ml-dock.r .ml-dkp,.ml-dock.l .ml-dkp{width:100%;height:4px;transform-origin:left}.ml-dock.b .ml-dkp{width:4px;height:34px;transform-origin:bottom;animation-name:mlDkpY}
 @keyframes mlDkp{to{transform:scaleX(0)}}@keyframes mlDkpY{to{transform:scaleY(0)}}
@@ -261,7 +262,7 @@
   function close(silent) {
     clearInterval(timer); clearInterval(outTimer); clearTimeout(dockT);
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
-    if (window.ftAttach) window.ftAttach(document.body);
+    if (window.ftAttach) { const tw = $$("ftWrap"); if (tw) tw.classList.remove("mlhide"); window.ftAttach(document.body); }
     if (ov) { ov.remove(); ov = null; panel = null; }
     document.body.classList.remove("wk-noscroll");
   }
@@ -473,7 +474,11 @@
   }
   /* Countdown timer like Canva's: big digits, presets, start/pause, +1 min, a bar, a sound and "Time's up" at zero. Draggable; shrinks to a small pill. */
   function setupTimer() {
-    if (window.ftAttach) { window.ftAttach(ov); const fb = ov.querySelector('[data-mlx="timer"]'); if (fb) fb.remove(); return; }   // the same floating stopwatch as the rest of the site
+    if (window.ftAttach) {   // the same floating stopwatch as the rest of the site: hidden until you pick the timer in the dock, then it floats (drag it anywhere); pick it again to put it away
+      window.ftAttach(ov); const fw0 = $$("ftWrap"), fb = ov.querySelector('[data-mlx="timer"]'); if (fw0) fw0.classList.add("mlhide");
+      if (fb) fb.addEventListener("click", e => { e.stopPropagation(); const w = $$("ftWrap"); if (!w) return; const hide = !w.classList.contains("mlhide"); w.classList.toggle("mlhide", hide); fb.classList.toggle("on", !hide); if (!hide) { try { window.ftOpen && window.ftOpen(true); } catch {} } });
+      return;
+    }
     if (!document.getElementById("mlTimerCss")) { const st = document.createElement("style"); st.id = "mlTimerCss";
       st.textContent = ".ml-fab.t{top:10px;right:178px}.ml-fab.t.on{background:#7c3aed;opacity:1}.ml-fab.o{right:234px}"
         + ".ml-tm{position:absolute;z-index:5;left:50%;top:70px;transform:translateX(-50%);width:min(340px,calc(100% - 20px));background:#fff;color:#1f1147;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden;font-family:system-ui,sans-serif;touch-action:none}.ml-tm[hidden]{display:none}"
