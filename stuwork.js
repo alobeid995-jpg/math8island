@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1203b";
-import { playerOf, catalog } from "./islandmap.js?v=1203b";
-import { SCR, layer, rt } from "./screenpen.js?v=1203b";
-import { logEv } from "./presence.js?v=1203b";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1203b";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1203c";
+import { playerOf, catalog } from "./islandmap.js?v=1203c";
+import { SCR, layer, rt } from "./screenpen.js?v=1203c";
+import { logEv } from "./presence.js?v=1203c";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1203c";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -61,7 +61,7 @@ function draw() {
         return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div></div>`).join("");
   const xpNote = k => { const r = lxs[k] || {}; return `<small class="wk-xpnote">${r.perfect ? "⭐ +200 XP earned: all correct!" : r.done ? "✓ +100 XP earned. Get the worksheet 100% right for +100 more." : "Finish everything for +100 XP. Get the worksheet 100% right for +100 more."}</small>`; };
   const agPart = (g, l) => `<span class="wk-tick" style="margin-left:6px;opacity:${agPlays.has(g) ? 1 : .35}">${agPlays.has(g) ? "✓ " : ""}${l}</span>`;
-  const lv = liveList();
+  const lv = liveList().filter(w => !w.il), ils = liveList().filter(w => w.il);
   const liveCards = lv.map(w => w.pages ? `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <small>${esc(w.desc || "")}</small><div class="wk-games">${w.pages.map(([f, l], k) => `<button class="wk-game" type="button" data-wkact="live" data-id="${esc(w.id)}" data-p="${k}"><b>${esc(l)}</b></button>`).join("")}</div></div>` : `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <div class="wk-games">${w.up ? `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>Open the worksheet</b><small>${esc(w.desc)}</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button>` : `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${w.games ? "Examples, games and worksheet" : w.noWs ? "Worked example" : "Worked examples, then a worksheet"}</b><small>${esc(w.desc || "Go through the worked examples first. Then the worksheet opens.")}</small>${w.noWs ? "" : xpNote(w.xp || w.id)}
@@ -77,8 +77,10 @@ function draw() {
   const pend = list.filter(x => !mine.has(x.id)).length
     + lv.filter(w => !agPlays.has(w.id + "-ws")).length + shown.filter(l => l.games.some(g => !played.has(g.id))).length;
   const cwN = (sheets ? 1 : 0) + lv.length + shown.length;
+  const ilPend = ils.filter(w => !agPlays.has(w.id + "-ws")).length;
+  const ilCard = ils.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ils.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
   const nudge = pend && remindOn ? `<button class="cw-nudge" type="button" data-wkact="jump"><span class="cw-dot">${pend}</span> Your teacher says: you have ${pend === 1 ? "1 missing classwork" : pend + " missing classwork"}. Please finish ${pend === 1 ? "it" : "them"}. Tap to open.</button>` : "";
-  box.innerHTML = nudge + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>My classwork${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
+  box.innerHTML = nudge + ilCard + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>My classwork${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
     <div class="cw-scroll">${liveCards}
     ${sheets ? `<div class="wk-list">${sheets}</div>` : ""}
     ${games}</div>${cwN > 1 ? `<small class="cw-hint">Scroll down inside the box to see more ↓</small>` : ""}

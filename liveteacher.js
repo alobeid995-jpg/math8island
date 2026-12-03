@@ -1,7 +1,7 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203b";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203b";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203c";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203c";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "";
@@ -27,7 +27,8 @@ function ui() {
     if (e.target === modal) { modal.hidden = true; return; }
     const b = e.target.closest("[data-lw]"); if (!b || busy) return;
     const a = b.dataset.lw; if (a === "close") { modal.hidden = true; return; }
-    if (a === "upload") { pickHtml(); return; }
+    if (a === "upload") { pickHtml(false); return; }
+    if (a === "uploadil") { pickHtml(true); return; }
     if (a === "preview") { preview(b.dataset.id); return; }
     if (a === "delup") { const w = LIVE_WS.find(x => x.id === b.dataset.id); if (!w || !confirm('Delete "' + w.title + '"? Students will no longer see it. Their results stay.')) return; busy = true; paint(); try { await deleteDoc(bdoc("work", w.id)); await refresh(); msg = "Deleted."; } catch { msg = "Could not delete."; } busy = false; paint(); return; }
     if (a === "create") { modal.hidden = true; if (window.__newWorksheet) window.__newWorksheet(); return; }
@@ -51,11 +52,11 @@ function paint() {
   const b = document.getElementById("lwBody"); if (!b) return;
   const classes = cl();
   b.innerHTML = `<h3>Live worksheets</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
-    + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
+    + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
     + (LIVE_WS.length ? `<div class="lw-list">` + LIVE_WS.map(w => {
       const on = classes.filter(c => isOn(w.id, c)), x = exp === w.id;
       return `<div class="lw-item${x ? " open" : ""}"><button type="button" class="lw-hd" data-lw="exp" data-id="${esc(w.id)}" aria-expanded="${x}">
-          <span class="lw-t"><b>${w.up ? "📄 " : ""}${esc(w.title)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</span>
+          <span class="lw-t"><b>${w.il ? "🎓 " : w.up ? "📄 " : ""}${esc(w.title)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</span>
           <span class="lw-tags">${on.length ? on.map(c => `<span class="lw-tag">${esc(c)}</span>`).join("") : `<span class="lw-off">Hidden</span>`}</span>
           <svg class="lw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         ${x ? `<div class="lw-in"><div class="lw-row">${classes.map(c => `<button type="button" class="lw-btn${isOn(w.id, c) ? " on" : ""}" data-lw="tog" data-id="${esc(w.id)}" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${isOn(w.id, c) ? "● " + esc(c) + " · Stop" : "Start " + esc(c)}</button>`).join("")}</div>
@@ -66,16 +67,16 @@ function paint() {
     + (msg ? `<p role="status" style="font-weight:700">${esc(msg)}</p>` : "") + `<div class="sbtns"><button class="ghost" type="button" data-lw="close">Close</button></div>`;
 }
 async function refresh() { try { const s = await getDocs(bcol("work")); const d = s.docs.map(x => ({ id: x.id, ...x.data() })); setUploaded(d); d.filter(x => x.kind === "htmlws").forEach(x => { const w = LIVE_WS.find(y => y.id === x.id); if (w) w.classes = x.classes || []; }); } catch {} }
-function pickHtml() {
+function pickHtml(il) {
   const f = document.getElementById("lwFile"); f.value = "";
   f.onchange = async () => {
     const file = f.files[0]; if (!file) return;
     if (file.size > 3e6) { msg = "That file is too big (over 3 MB). Put the pictures in smaller or ask Claude to shrink it."; return paint(); }
     const html = await file.text(), t0 = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || file.name.replace(/\.html?$/i, "")).trim();
-    const title = (prompt("Title of the worksheet (students see it):", t0) || "").trim(); if (!title) return;
+    const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (students see it):", t0) || "").trim(); if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     busy = true; msg = "Uploading…"; paint();
-    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now() }); await refresh(); exp = id;
+    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}) }); await refresh(); exp = id;
       msg = `Uploaded "${title}". Press Start for a class when you want students to see it.` + (/MI\.done\s*\(/.test(html) ? "" : " Note: this file does not report results to the site, so students get an \"I finished\" button instead."); }
     catch (e) { msg = "Could not upload: " + ((e && (e.code || e.message)) || "error"); }
     busy = false; paint();
