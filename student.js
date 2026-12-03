@@ -1,14 +1,14 @@
-import { shopClosedNow } from "./shopstatus.js?v=1203c";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203c";
-import { mySubjects } from "./sbdata.js?v=1203c";
-import { initWork } from "./stuwork.js?v=1203c";
-import { initMsgs } from "./stumsg.js?v=1203c";
-import { initLive } from "./livequiz.js?v=1203c";
-import { initChat } from "./chat.js?v=1203c";
-import { initFunpark } from "./funpark.js?v=1203c";
-import { startPresence, logEv } from "./presence.js?v=1203c";
-import { mountStudentTT } from "./timetable.js?v=1203c";
-import { achCard, initAch } from "./achieve.js?v=1203c";
+import { shopClosedNow } from "./shopstatus.js?v=1203d";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203d";
+import { mySubjects } from "./sbdata.js?v=1203d";
+import { initWork } from "./stuwork.js?v=1203d";
+import { initMsgs } from "./stumsg.js?v=1203d";
+import { initLive } from "./livequiz.js?v=1203d";
+import { initChat } from "./chat.js?v=1203d";
+import { initFunpark } from "./funpark.js?v=1203d";
+import { startPresence, logEv } from "./presence.js?v=1203d";
+import { mountStudentTT } from "./timetable.js?v=1203d";
+import { achCard, initAch } from "./achieve.js?v=1203d";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
