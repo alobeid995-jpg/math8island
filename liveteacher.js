@@ -1,10 +1,10 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203g";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203g";
-import { isArch, loadArch, setArch } from "./archive.js?v=1203g";
-import { isEsu, loadEsu } from "./esu.js?v=1203g";
-import { catalog } from "./islandmap.js?v=1203g";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203h";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203h";
+import { isArch, loadArch, setArch } from "./archive.js?v=1203h";
+import { isEsu, loadEsu } from "./esu.js?v=1203h";
+import { catalog } from "./islandmap.js?v=1203h";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let gl = [], modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};

@@ -2,10 +2,10 @@
 //  ESU: classes the teacher marks as ESU live apart from the Grade lists. Their live worksheets, interactive lessons and game sets are uploaded here
 //  (work/<id>, kind "htmlws", esu:true, classes = ESU classes only) so no other class ever sees them. State of "marked as ESU" = work/esu { kind:"esu", classes:[...] }.
 //  Archive manager: one list of everything with a 📦 button (the same work/archive document the student page reads).
-import { getDoc, getDocs, setDoc, updateDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1203g";
-import { LIVE_WS, setUploaded, withBridge } from "./liveworks.js?v=1203g";
-import { isArch, loadArch, setArch } from "./archive.js?v=1203g";
-import { catalog } from "./islandmap.js?v=1203g";
+import { getDoc, getDocs, setDoc, updateDoc, deleteDoc, bcol, bdoc } from "./fb.js?v=1203h";
+import { LIVE_WS, setUploaded, withBridge } from "./liveworks.js?v=1203h";
+import { isArch, loadArch, setArch } from "./archive.js?v=1203h";
+import { catalog } from "./islandmap.js?v=1203h";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let ESU = [];

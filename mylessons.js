@@ -292,7 +292,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1203g").then(m => m.default.toggle("l")); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1203h").then(m => m.default.toggle(dockSide || "r")); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
