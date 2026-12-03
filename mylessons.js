@@ -23,10 +23,10 @@
 .ml-fab{position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:rgba(19,33,63,.82);color:#fff;font:800 20px/1 system-ui;cursor:pointer;display:grid;place-items:center;opacity:.72}
 .ml-fab:hover,.ml-fab:focus-visible{opacity:1}
 .ml-fab.x{top:10px;right:10px;width:40px;height:40px;font-size:18px;opacity:.65;background:rgba(15,23,42,.62);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.ml-bar{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 140px);padding:6px 18px;border-radius:999px;background:rgba(15,23,42,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 13px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-.ml-bar .t{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;min-width:0}.ml-bar .d{flex:none;opacity:.92}.ml-bar .sp{width:1px;height:16px;background:rgba(255,255,255,.3);flex:none}
+.ml-bar{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:20px;max-width:calc(100% - 150px);padding:10px 32px;border-radius:999px;background:rgba(15,23,42,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);color:#fff;font:700 clamp(18px,2.4vw,30px)/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+.ml-bar .t{font-weight:800;font-size:1.1em;overflow:hidden;text-overflow:ellipsis;min-width:0}.ml-bar .d{flex:none;color:#ffd84d}.ml-bar .sp{width:2px;height:1.3em;background:rgba(255,255,255,.3);flex:none}
 .ml-bar .short{display:none}@media (max-width:1000px){.ml-bar .full{display:none}.ml-bar .short{display:inline}}
-.ml-pill{flex:none;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:700 13px system-ui}
+.ml-pill{flex:none;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:800 .75em system-ui}
 .ml-pill[hidden],.ml-bar .sp[hidden]{display:none}
 .ml-hd{position:absolute;z-index:4;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.4);background:rgba(15,23,42,.35);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;opacity:.5;transition:opacity .2s}
 .ml-hd:hover,.ml-hd:focus-visible,.ml-hd:active{opacity:.95}.ml-hd[hidden]{display:none}.ml-hd svg{width:18px;height:18px}
@@ -295,7 +295,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1203l").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1203m").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
