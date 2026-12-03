@@ -62,7 +62,7 @@ export async function downloadBackup(btn) {
     const tr = []; tests.forEach(t => students.filter(s => s.cls === t.cls).forEach(s => { const v = (t.scores || {})[s.id]; tr.push([t.title, t.cls, t.date || "", s.name, v === undefined || v === "" ? "" : num(v), num(t.max), v === undefined || v === "" || !t.max ? "" : Math.round(100 * Number(v) / Number(t.max))]); }));
     sheet("Tests and marks", ["Test", "Class", "Date", "Student", "Score", "Out of", "%"], tr, [30, 8, 14, 28, 9, 9, 7]);
 
-    const ws = work.filter(w => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons", "archive"].includes(w.kind) && Array.isArray(w.questions));
+    const ws = work.filter(w => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons"].includes(w.kind) && Array.isArray(w.questions));
     sheet("Worksheets", ["Title", "Classes", "Created", "Open", "Graded", "Questions", "Test mode"], ws.sort((a, b) => (a.created || 0) - (b.created || 0)).map(w => [w.title, (w.classes || []).join(", "), dt(w.created), w.open === false ? "Closed" : "Open", w.graded ? "Yes" : "No", (w.questions || []).length, w.test && w.test.on ? "Yes" : ""]), [34, 16, 20, 9, 9, 10, 10]);
 
     const wt = new Map(gd.works.map(w => [w.id, w.title])), subAt = new Map(subsRaw.map(x => [x.wid + "|" + x.sid, x.at]));

@@ -122,7 +122,7 @@ async function load() {
   const [pl, w, sb, ky, lv, lp] = await Promise.all([safe(getDocs(bcol("plays"))), safe(getDocs(bcol("work"))), safe(getDocs(bcol("subs"))), safe(getDocs(bcol("workkey"))), safe(getDocs(bcol("live"))), safe(getDocs(bcol("liveplayers")))]);
   plays = pl.map(d => ({ id: d.id, ...d.data() }));
   const all = w.map(d => ({ id: d.id, ...d.data() }));
-  wk = { works: all.filter(x => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons", "archive"].includes(x.kind)).sort((a, b) => (b.created || 0) - (a.created || 0)),
+  wk = { works: all.filter(x => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons"].includes(x.kind)).sort((a, b) => (b.created || 0) - (a.created || 0)),
     subs: sb.map(d => ({ id: d.id, ...d.data() })), keys: new Map(ky.map(d => [d.id, d.data().answers || []])),
     sess: lv.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind === "session" && Array.isArray(x.qs)).sort((a, b) => (b.created || 0) - (a.created || 0)),
     lp: lp.map(d => d.data()), open: (all.find(x => x.id === "liveopen") || {}).open || {} };

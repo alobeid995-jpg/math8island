@@ -219,3 +219,16 @@ start();
 .sj-t{display:grid;min-width:0;flex:1}.sj-t b{font-size:16px}.sj-t small{color:#5c6b86;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sj-xp{font-weight:800;font-size:18px;text-align:right;line-height:1}.sj-xp small{display:block;font-size:10px;color:#5c6b86;font-weight:600}
 .sj-now{margin:10px 0 0;color:#2a3a5c;font-size:13px}.sj-new{background:#e8f6ee;display:grid;gap:4px}`; document.head.appendChild(css); }
+
+/* Calculator: a floating button opens KO Calc Pro (fx-991ES style) on top of the page. */
+(() => {
+  if (document.getElementById("kcBtn")) return;
+  const b = document.createElement("button"); b.id = "kcBtn"; b.type = "button"; b.setAttribute("aria-label", "Calculator"); b.textContent = "🧮";
+  b.style.cssText = "position:fixed;right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:50;width:52px;height:52px;border-radius:50%;border:0;background:#2b3341;color:#fff;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer";
+  b.onclick = () => {
+    const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:#0d1117";
+    ov.innerHTML = '<iframe src="kocalc.html" title="Calculator" style="width:100%;height:100%;border:0"></iframe><button type="button" aria-label="Close calculator" style="position:absolute;top:8px;right:8px;z-index:2;padding:8px 14px;border:0;border-radius:10px;background:#e8823a;color:#fff;font:700 14px system-ui">✕ Close</button>';
+    ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
+  };
+  document.body.appendChild(b);
+})();

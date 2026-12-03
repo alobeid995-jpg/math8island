@@ -2,11 +2,9 @@
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
 import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203d";
 import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203d";
-import { isArch, loadArch, setArch } from "./archive.js?v=1203d";
-import { catalog } from "./islandmap.js?v=1203d";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let gl = [], modal = null, open = {}, msg = "", busy = false, exp = "";
+let modal = null, open = {}, msg = "", busy = false, exp = "";
 const cl = () => [...new Set([...(typeof CLASSES !== "undefined" ? CLASSES : []), "8G", "8D"])];
 const isOn = (id, c) => isLive(LIVE_WS.find(w => w.id === id), open, c);
 const when = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
@@ -29,7 +27,6 @@ function ui() {
     if (e.target === modal) { modal.hidden = true; return; }
     const b = e.target.closest("[data-lw]"); if (!b || busy) return;
     const a = b.dataset.lw; if (a === "close") { modal.hidden = true; return; }
-    if (a === "arch") { busy = true; paint(); try { await setArch(b.dataset.id, !isArch(b.dataset.id), cl()); msg = isArch(b.dataset.id) ? "Archived. Students see it under Archived work. Their marks stay." : "Moved back to New work."; } catch { msg = "Could not save. Check your connection."; } busy = false; paint(); return; }
     if (a === "upload") { pickHtml(false); return; }
     if (a === "uploadil") { pickHtml(true); return; }
     if (a === "preview") { preview(b.dataset.id); return; }
@@ -60,15 +57,13 @@ function paint() {
       const on = classes.filter(c => isOn(w.id, c)), x = exp === w.id;
       return `<div class="lw-item${x ? " open" : ""}"><button type="button" class="lw-hd" data-lw="exp" data-id="${esc(w.id)}" aria-expanded="${x}">
           <span class="lw-t"><b>${w.il ? "🎓 " : w.up ? "📄 " : ""}${esc(w.title)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</span>
-          <span class="lw-tags">${isArch(w.id) ? `<span class="lw-off">📦 Archived</span>` : ""}${on.length ? on.map(c => `<span class="lw-tag">${esc(c)}</span>`).join("") : `<span class="lw-off">Hidden</span>`}</span>
+          <span class="lw-tags">${on.length ? on.map(c => `<span class="lw-tag">${esc(c)}</span>`).join("") : `<span class="lw-off">Hidden</span>`}</span>
           <svg class="lw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         ${x ? `<div class="lw-in"><div class="lw-row">${classes.map(c => `<button type="button" class="lw-btn${isOn(w.id, c) ? " on" : ""}" data-lw="tog" data-id="${esc(w.id)}" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${isOn(w.id, c) ? "● " + esc(c) + " · Stop" : "Start " + esc(c)}</button>`).join("")}</div>
         <div class="lw-row"><button type="button" class="lw-btn" data-lw="all" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>Start for all</button><button type="button" class="lw-btn" data-lw="none" data-id="${esc(w.id)}" ${busy || !on.length ? "disabled" : ""}>Stop for all</button></div>
-        <div class="lw-row"><button type="button" class="lw-btn" data-lw="arch" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>${isArch(w.id) ? "Move back to New work" : "📦 Archive (finished)"}</button></div>
         ${w.up ? `<div class="lw-row"><button type="button" class="lw-btn" data-lw="preview" data-id="${esc(w.id)}">Preview</button><button type="button" class="lw-btn" data-lw="delup" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>Delete</button></div>` : ""}
         <div class="lw-st">${on.length ? "Open now: " + on.map(c => esc(c) + (open[w.id] && open[w.id][c] ? " (since " + when(open[w.id][c]) + ")" : "")).join(", ") : "Hidden from every class."}</div></div>` : ""}</div>`;
     }).join("") + `</div>` : `<p class="none">No interactive worksheets are added yet.</p>`)
-    + (gl.length ? `<h4 style="margin:14px 0 4px">Lesson games</h4><div class="lw-list">${gl.map(l => `<div class="lw-item"><div class="lw-hd" style="cursor:default"><span class="lw-t"><b>${esc(l.title)}</b><small>${esc(l.date || "")}</small></span><span class="lw-tags">${isArch(l.id) ? `<span class="lw-off">📦 Archived</span>` : ""}</span><span></span></div><div class="lw-in"><div class="lw-row"><button type="button" class="lw-btn" data-lw="arch" data-id="${esc(l.id)}" ${busy ? "disabled" : ""}>${isArch(l.id) ? "Move back to New work" : "📦 Archive (finished)"}</button></div></div></div>`).join("")}</div>` : "")
     + (msg ? `<p role="status" style="font-weight:700">${esc(msg)}</p>` : "") + `<div class="sbtns"><button class="ghost" type="button" data-lw="close">Close</button></div>`;
 }
 async function refresh() { try { const s = await getDocs(bcol("work")); const d = s.docs.map(x => ({ id: x.id, ...x.data() })); setUploaded(d); d.filter(x => x.kind === "htmlws").forEach(x => { const w = LIVE_WS.find(y => y.id === x.id); if (w) w.classes = x.classes || []; }); } catch {} }
@@ -96,7 +91,7 @@ async function preview(id) {
   ov.querySelector("iframe").srcdoc = withBridge(html); ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
 }
 export async function openLiveWs() {
-  ui(); modal.hidden = false; msg = ""; await refresh(); await loadArch(); try { gl = (await catalog()).lessons || []; } catch { gl = []; }
+  ui(); modal.hidden = false; msg = ""; await refresh();
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }
   paint();
 }
