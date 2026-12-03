@@ -218,11 +218,14 @@
   }
 
   /* ---------- the tools dock: hidden until you tap an arrow on the right, left or bottom edge; folds away again after 10 seconds ---------- */
+  let kcBound = false;
   const dockKeep = () => !!((panel && !panel.hidden) || fwOpen || (ov && ov.classList.contains("penon")));
   function placeDock() {
     const d = $$("mlDock"); if (!d || !ov) return;
     const pw = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;   // the students panel sits on the right edge: keep the dock and the arrow beside it
-    d.className = "ml-dock" + (dockSide ? " " + dockSide : ""); d.hidden = !dockSide; d.style.right = dockSide === "r" ? (12 + pw) + "px" : "";
+    const kc = window.KOCalcPanel; if (kc && kc.isOpen()) kc.place(kc.side() === "r" ? pw : 0);   // the calculator is docked on its edge, beside the students panel
+    const ce = kc ? kc.extent(dockSide) : 0;   // and the dock sits beside the calculator when both are on the same edge
+    d.className = "ml-dock" + (dockSide ? " " + dockSide : ""); d.hidden = !dockSide; d.style.right = dockSide === "r" ? (12 + pw + ce) + "px" : ""; d.style.left = dockSide === "l" && ce ? (12 + ce) + "px" : ""; d.style.bottom = dockSide === "b" && ce ? (12 + ce) + "px" : "";
     ov.querySelectorAll(".ml-hd").forEach(h => { h.hidden = h.dataset.side === dockSide; h.style.right = h.dataset.side === "r" ? pw + "px" : ""; });
   }
   function armDock() {
@@ -264,7 +267,7 @@
     clearInterval(outTimer); outTimer = setInterval(tickOut, 1000); paintOut();
   }
   function close(silent) {
-    clearInterval(timer); clearInterval(outTimer); clearTimeout(dockT);
+    clearInterval(timer); clearInterval(outTimer); clearTimeout(dockT); if (window.KOCalcPanel) window.KOCalcPanel.minimize();
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
     if (window.ftAttach) { const tw = $$("ftWrap"); if (tw) tw.classList.remove("mlhide"); window.ftAttach(document.body); }
     if (ov) { ov.remove(); ov = null; panel = null; }
@@ -292,7 +295,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1203i").then(m => m.default.toggle("l")); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1203j").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
