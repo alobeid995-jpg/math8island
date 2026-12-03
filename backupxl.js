@@ -1,9 +1,9 @@
 // "Backup (Excel)": one click, one .xlsx file with a sheet for everything about the teacher's students.
 // It reads (never changes) the data of the signed-in teacher's own folder. PINs are not included.
-import { getDocs, bcol } from "./fb.js?v=1203f";
-import { gradeData } from "./teacherwork.js?v=1203f";
+import { getDocs, bcol } from "./fb.js?v=1203g";
+import { gradeData } from "./teacherwork.js?v=1203g";
 
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203f"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel library")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203g"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel library")); document.head.appendChild(sc); });
 const rd = async name => { try { return (await getDocs(bcol(name))).docs.map(d => ({ id: d.id, ...d.data() })); } catch { return []; } };
 const dt = t => { const n = typeof t === "number" ? t : Date.parse(t); return n ? new Date(n).toLocaleString("en-GB", { timeZone: "Asia/Bahrain", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; };
 const dOnly = t => { const n = typeof t === "number" ? t : Date.parse(t); return n ? new Date(n).toLocaleDateString("en-GB", { timeZone: "Asia/Bahrain", day: "2-digit", month: "short", year: "numeric" }) : (t || ""); };
@@ -62,7 +62,7 @@ export async function downloadBackup(btn) {
     const tr = []; tests.forEach(t => students.filter(s => s.cls === t.cls).forEach(s => { const v = (t.scores || {})[s.id]; tr.push([t.title, t.cls, t.date || "", s.name, v === undefined || v === "" ? "" : num(v), num(t.max), v === undefined || v === "" || !t.max ? "" : Math.round(100 * Number(v) / Number(t.max))]); }));
     sheet("Tests and marks", ["Test", "Class", "Date", "Student", "Score", "Out of", "%"], tr, [30, 8, 14, 28, 9, 9, 7]);
 
-    const ws = work.filter(w => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons"].includes(w.kind) && Array.isArray(w.questions));
+    const ws = work.filter(w => !["material", "announcement", "funpark", "liveopen", "remind", "mylessons", "archive", "esu"].includes(w.kind) && Array.isArray(w.questions));
     sheet("Worksheets", ["Title", "Classes", "Created", "Open", "Graded", "Questions", "Test mode"], ws.sort((a, b) => (a.created || 0) - (b.created || 0)).map(w => [w.title, (w.classes || []).join(", "), dt(w.created), w.open === false ? "Closed" : "Open", w.graded ? "Yes" : "No", (w.questions || []).length, w.test && w.test.on ? "Yes" : ""]), [34, 16, 20, 9, 9, 10, 10]);
 
     const wt = new Map(gd.works.map(w => [w.id, w.title])), subAt = new Map(subsRaw.map(x => [x.wid + "|" + x.sid, x.at]));

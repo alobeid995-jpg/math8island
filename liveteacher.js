@@ -1,11 +1,15 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203f";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203f";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203g";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203g";
+import { isArch, loadArch, setArch } from "./archive.js?v=1203g";
+import { isEsu, loadEsu } from "./esu.js?v=1203g";
+import { catalog } from "./islandmap.js?v=1203g";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
-const cl = () => [...new Set([...(typeof CLASSES !== "undefined" ? CLASSES : []), "8G", "8D"])];
+let gl = [], modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
+const clAll = () => [...new Set([...(typeof CLASSES !== "undefined" ? CLASSES : []), "8G", "8D"])];
+const cl = () => clAll().filter(c => !isEsu(c));   // ESU classes have their own department
 const isOn = (id, c) => isLive(LIVE_WS.find(w => w.id === id), open, c);
 const when = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -27,6 +31,7 @@ function ui() {
     if (e.target === modal) { modal.hidden = true; return; }
     const b = e.target.closest("[data-lw]"); if (!b || busy) return;
     const a = b.dataset.lw; if (a === "close") { modal.hidden = true; return; }
+    if (a === "arch") { busy = true; paint(); try { await setArch(b.dataset.id, !isArch(b.dataset.id), cl()); msg = isArch(b.dataset.id) ? "Archived. Students see it under Archived work. Their marks stay." : "Moved back to New work."; } catch { msg = "Could not save. Check your connection."; } busy = false; paint(); return; }
     if (a === "upload") { pickHtml(false); return; }
     if (a === "uploadil") { pickHtml(true); return; }
     if (a === "calc") {
@@ -41,7 +46,7 @@ function ui() {
     if (a === "create") { modal.hidden = true; if (window.__newWorksheet) window.__newWorksheet(); return; }
     if (a === "exp") { exp = exp === b.dataset.id ? "" : b.dataset.id; paint(); return; }
     const id = b.dataset.id, c = b.dataset.c, now = Date.now(), o = {};
-    LIVE_WS.forEach(w => { o[w.id] = {}; cl().forEach(k => { if (isOn(w.id, k)) o[w.id][k] = (open[w.id] && open[w.id][k]) || now; }); });
+    LIVE_WS.forEach(w => { o[w.id] = {}; clAll().forEach(k => { if (isOn(w.id, k)) o[w.id][k] = (open[w.id] && open[w.id][k]) || now; }); });
     if (a === "tog") { if (o[id][c]) delete o[id][c]; else o[id][c] = now; }
     if (a === "all") cl().forEach(k => { if (!o[id][k]) o[id][k] = now; });
     if (a === "none") o[id] = {};
@@ -61,17 +66,19 @@ function paint() {
   b.innerHTML = `<h3>Live worksheets</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
     + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
     + `<div class="lw-card"><h4>Calculator for students</h4><small>Grade 8 students can open it anywhere on the site. Hide it for a class during a test.</small><div class="lw-row">${classes.filter(c => /^8/i.test(c)).map(c => `<button type="button" class="lw-btn${calcOff[c] ? "" : " on"}" data-lw="calc" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${esc(c)} · ${calcOff[c] ? "Hidden" : "On"}</button>`).join("")}</div></div>`
-    + (LIVE_WS.length ? `<div class="lw-list">` + LIVE_WS.map(w => {
+    + (LIVE_WS.some(w => !w.esu) ? `<div class="lw-list">` + LIVE_WS.filter(w => !w.esu).map(w => {
       const on = classes.filter(c => isOn(w.id, c)), x = exp === w.id;
       return `<div class="lw-item${x ? " open" : ""}"><button type="button" class="lw-hd" data-lw="exp" data-id="${esc(w.id)}" aria-expanded="${x}">
           <span class="lw-t"><b>${w.il ? "🎓 " : w.up ? "📄 " : ""}${esc(w.title)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</span>
-          <span class="lw-tags">${on.length ? on.map(c => `<span class="lw-tag">${esc(c)}</span>`).join("") : `<span class="lw-off">Hidden</span>`}</span>
+          <span class="lw-tags">${isArch(w.id) ? `<span class="lw-off">📦 Archived</span>` : ""}${on.length ? on.map(c => `<span class="lw-tag">${esc(c)}</span>`).join("") : `<span class="lw-off">Hidden</span>`}</span>
           <svg class="lw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         ${x ? `<div class="lw-in"><div class="lw-row">${classes.map(c => `<button type="button" class="lw-btn${isOn(w.id, c) ? " on" : ""}" data-lw="tog" data-id="${esc(w.id)}" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${isOn(w.id, c) ? "● " + esc(c) + " · Stop" : "Start " + esc(c)}</button>`).join("")}</div>
         <div class="lw-row"><button type="button" class="lw-btn" data-lw="all" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>Start for all</button><button type="button" class="lw-btn" data-lw="none" data-id="${esc(w.id)}" ${busy || !on.length ? "disabled" : ""}>Stop for all</button></div>
+        <div class="lw-row"><button type="button" class="lw-btn" data-lw="arch" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>${isArch(w.id) ? "Move back to New work" : "📦 Archive (finished)"}</button></div>
         ${w.up ? `<div class="lw-row"><button type="button" class="lw-btn" data-lw="preview" data-id="${esc(w.id)}">Preview</button><button type="button" class="lw-btn" data-lw="delup" data-id="${esc(w.id)}" ${busy ? "disabled" : ""}>Delete</button></div>` : ""}
         <div class="lw-st">${on.length ? "Open now: " + on.map(c => esc(c) + (open[w.id] && open[w.id][c] ? " (since " + when(open[w.id][c]) + ")" : "")).join(", ") : "Hidden from every class."}</div></div>` : ""}</div>`;
     }).join("") + `</div>` : `<p class="none">No interactive worksheets are added yet.</p>`)
+    + (gl.length ? `<h4 style="margin:14px 0 4px">Lesson games</h4><div class="lw-list">${gl.map(l => `<div class="lw-item"><div class="lw-hd" style="cursor:default"><span class="lw-t"><b>${esc(l.title)}</b><small>${esc(l.date || "")}</small></span><span class="lw-tags">${isArch(l.id) ? `<span class="lw-off">📦 Archived</span>` : ""}</span><span></span></div><div class="lw-in"><div class="lw-row"><button type="button" class="lw-btn" data-lw="arch" data-id="${esc(l.id)}" ${busy ? "disabled" : ""}>${isArch(l.id) ? "Move back to New work" : "📦 Archive (finished)"}</button></div></div></div>`).join("")}</div>` : "")
     + (msg ? `<p role="status" style="font-weight:700">${esc(msg)}</p>` : "") + `<div class="sbtns"><button class="ghost" type="button" data-lw="close">Close</button></div>`;
 }
 async function refresh() { try { const s = await getDocs(bcol("work")); const d = s.docs.map(x => ({ id: x.id, ...x.data() })); setUploaded(d); d.filter(x => x.kind === "htmlws").forEach(x => { const w = LIVE_WS.find(y => y.id === x.id); if (w) w.classes = x.classes || []; }); } catch {} }
@@ -99,7 +106,7 @@ async function preview(id) {
   ov.querySelector("iframe").srcdoc = withBridge(html); ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
 }
 export async function openLiveWs() {
-  ui(); modal.hidden = false; msg = ""; await refresh();
+  ui(); modal.hidden = false; msg = ""; await refresh(); await loadArch(); await loadEsu(); try { gl = (await catalog()).lessons || []; } catch { gl = []; }
   try { const s0 = await getDoc(bdoc("work", "calcoff")); calcOff = (s0.exists() && s0.data().off) || {}; } catch { calcOff = {}; }
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }
   paint();
