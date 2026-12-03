@@ -1,14 +1,14 @@
-import { shopClosedNow } from "./shopstatus.js?v=1203d";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203d";
-import { mySubjects } from "./sbdata.js?v=1203d";
-import { initWork } from "./stuwork.js?v=1203d";
-import { initMsgs } from "./stumsg.js?v=1203d";
-import { initLive } from "./livequiz.js?v=1203d";
-import { initChat } from "./chat.js?v=1203d";
-import { initFunpark } from "./funpark.js?v=1203d";
-import { startPresence, logEv } from "./presence.js?v=1203d";
-import { mountStudentTT } from "./timetable.js?v=1203d";
-import { achCard, initAch } from "./achieve.js?v=1203d";
+import { shopClosedNow } from "./shopstatus.js?v=1203e";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203e";
+import { mySubjects } from "./sbdata.js?v=1203e";
+import { initWork } from "./stuwork.js?v=1203e";
+import { initMsgs } from "./stumsg.js?v=1203e";
+import { initLive } from "./livequiz.js?v=1203e";
+import { initChat } from "./chat.js?v=1203e";
+import { initFunpark } from "./funpark.js?v=1203e";
+import { startPresence, logEv } from "./presence.js?v=1203e";
+import { mountStudentTT } from "./timetable.js?v=1203e";
+import { achCard, initAch } from "./achieve.js?v=1203e";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -220,15 +220,13 @@ start();
 .sj-xp{font-weight:800;font-size:18px;text-align:right;line-height:1}.sj-xp small{display:block;font-size:10px;color:#5c6b86;font-weight:600}
 .sj-now{margin:10px 0 0;color:#2a3a5c;font-size:13px}.sj-new{background:#e8f6ee;display:grid;gap:4px}`; document.head.appendChild(css); }
 
-/* Calculator: a floating button opens KO Calc Pro (fx-991ES style) on top of the page. */
+/* Calculator for Grade 8: a small tab on the right edge opens KO Calc Pro; minimizing hides it but keeps the numbers. */
 (() => {
   if (document.getElementById("kcBtn")) return;
-  const b = document.createElement("button"); b.id = "kcBtn"; b.type = "button"; b.setAttribute("aria-label", "Calculator"); b.textContent = "🧮";
-  b.style.cssText = "position:fixed;right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:50;width:52px;height:52px;border-radius:50%;border:0;background:#2b3341;color:#fff;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer";
-  b.onclick = () => {
-    const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:#0d1117";
-    ov.innerHTML = '<iframe src="kocalc.html" title="Calculator" style="width:100%;height:100%;border:0"></iframe><button type="button" aria-label="Close calculator" style="position:absolute;top:8px;right:8px;z-index:2;padding:8px 14px;border:0;border-radius:10px;background:#e8823a;color:#fff;font:700 14px system-ui">✕ Close</button>';
-    ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
-  };
+  const b = document.createElement("button"); b.id = "kcBtn"; b.type = "button"; b.setAttribute("aria-label", "Calculator"); b.title = "Calculator"; b.hidden = true; b.textContent = "🧮";
+  b.style.cssText = "position:fixed;right:0;top:42%;z-index:50;width:40px;height:46px;border-radius:12px 0 0 12px;border:0;background:#2b3341;color:#fff;font-size:22px;box-shadow:-2px 3px 10px rgba(0,0,0,.35);cursor:pointer";
+  b.onclick = () => { import("./kocalcdock.js?v=1203e").then(m => m.default.toggle("r")); };
+  document.addEventListener("kcstate", e => { b.style.opacity = e.detail ? ".55" : "1"; });
   document.body.appendChild(b);
+  setInterval(() => { b.hidden = !(me && /^8/i.test(String(me.cls || "").trim())); }, 1000);
 })();

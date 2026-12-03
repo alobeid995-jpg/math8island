@@ -249,6 +249,7 @@
         <button class="ml-dk" type="button" data-mlx="picker" aria-label="Random picker" title="Random picker">${WHEEL}</button>
         <button class="ml-dk" type="button" data-mlx="pen" aria-label="Pen and eraser" title="Pen and eraser">✎</button>
         <button class="ml-dk" type="button" data-mlx="timer" aria-label="Timer" title="Timer">⏱</button>
+        <button class="ml-dk" type="button" data-mlx="calc" aria-label="Calculator" title="Calculator">🧮</button>
         <button class="ml-dk" type="button" data-mlx="full" aria-label="Full screen" title="Full screen">⛶</button>
         ${l.url ? `<a class="ml-dk" href="${E(/^https?:/i.test(l.orig || "") ? l.orig : l.url)}" target="_blank" rel="noopener" aria-label="Open in a new tab" title="Open in a new tab">↗</a>` : ""}
         <i class="ml-dkp"></i></div>
@@ -291,6 +292,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1203e").then(m => m.default.toggle("l")); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
