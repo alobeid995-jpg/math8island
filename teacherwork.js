@@ -1,11 +1,10 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1203h";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1203h";
-import { autoMail, sendTo } from "./mailer.js?v=1203h";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1203h";
-import { isArch, loadArch, setArch } from "./archive.js?v=1203h";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1203g";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1203g";
+import { autoMail, sendTo } from "./mailer.js?v=1203g";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1203g";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -17,13 +16,12 @@ let works = [], subs = [], keys = new Map(), view = "list", cur = null, draft = 
 
 async function load() {
   const [w, s, k] = await Promise.all([getDocs(bcol("work")), getDocs(bcol("subs")), getDocs(bcol("workkey"))]);
-  works = w.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "archive" && x.kind !== "esu" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
+  works = w.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
   setUploaded(w.docs.map(d => ({ id: d.id, ...d.data() })));
   subs = s.docs.map(d => ({ id: d.id, ...d.data() }));
   keys = new Map(k.docs.map(d => [d.id, d.data().answers || []]));
   try { const rd = w.docs.find(d => d.id === "remind"); remindAt = (rd && rd.data().at) || {}; } catch { remindAt = {}; }
   try { const lo = w.docs.find(d => d.id === "liveopen"); liveOpen = (lo && lo.data().open) || {}; } catch { liveOpen = {}; }
-  await loadArch();
   try { plays = (await getDocs(bcol("plays"))).docs.map(d => d.data()).filter(p => p.s === "ag" || p.s === "el"); } catch { plays = []; }
 }
 /* Live worksheets are classwork too: each one counts as a classwork for every class it was started for. */
@@ -62,7 +60,7 @@ function render() {
       <div class="lg-bar"><button class="primary" type="button" data-wk="newg">+ New graded worksheet</button><button class="ghost" type="button" data-wk="close">Close</button></div>
       ${gw.length ? `<table class="lg-tbl wk-list">${thead}<tbody>${gw.map(x => { const all = stuOf(x), done = all.filter(s => subOf(x, s.id)).length, hasKey = (keys.get(x.id) || []).some(Boolean);
         return `<tr><td><b>${esc(x.title)}</b><br><small>${(x.questions || []).length} questions · ${esc(when(x.created))}${x.open === false ? " · <b>closed</b>" : ""}${hasKey ? "" : ' · <b style="color:#b3261e">no answer key: add correct answers or it cannot be marked</b>'}</small></td><td>${esc((x.classes || []).join(", "))}</td><td>${done} / ${all.length}</td>
-          <td class="wk-acts"><button class="primary small" type="button" data-wk="res" data-id="${x.id}">Marks</button><button class="ghost small" type="button" data-wk="toggle" data-id="${x.id}">${x.open === false ? "Open again" : "Close it"}</button><button class="ghost small" type="button" data-wk="graded" data-id="${x.id}">Move to classwork</button><button class="ghost small" type="button" data-wk="arch" data-id="${x.id}">${isArch(x.id) ? "Unarchive" : "Archive"}</button><button class="ghost small" type="button" data-wk="del" data-id="${x.id}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="none">No graded worksheets yet. Tap "New graded worksheet".</p>`}`;
+          <td class="wk-acts"><button class="primary small" type="button" data-wk="res" data-id="${x.id}">Marks</button><button class="ghost small" type="button" data-wk="toggle" data-id="${x.id}">${x.open === false ? "Open again" : "Close it"}</button><button class="ghost small" type="button" data-wk="graded" data-id="${x.id}">Move to classwork</button><button class="ghost small" type="button" data-wk="del" data-id="${x.id}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="none">No graded worksheets yet. Tap "New graded worksheet".</p>`}`;
       return; }
     b.innerHTML = `<h3>Classwork</h3>
       <p class="noprint">Make a worksheet, send it to one class or all of them. Students find it when they log in. Finishing it gives the full classwork mark, even with mistakes. Their answers and the time they handed in stay here as evidence.</p>
@@ -71,10 +69,10 @@ function render() {
         return cl.length ? `<div class="wk-miss-bar noprint"><b>Missing work</b> <small>Students see a reminder only after you press it.</small><div class="lg-bar">${cl.map(x => `<button class="${x.on ? "primary" : "ghost"} small" type="button" data-wk="remind" data-c="${esc(x.c)}">${x.on ? "✓ Reminding " + esc(x.c) + " (tap to stop)" : "📣 Show missing to " + esc(x.c) + " (" + x.n + " student" + (x.n === 1 ? "" : "s") + ")"}</button>${x.n ? `<button class="ghost small" type="button" data-wk="remindmail" data-c="${esc(x.c)}" title="Show the reminder on the site and also email each student what he is missing">✉ Remind + email ${esc(x.c)}</button>` : ""}`).join("")}</div></div>` : ""; })()}
       ${(() => {
         const liveRow = lw => { const all = liveStudents(lw), done = all.filter(s => livePlays(lw, s.id).length).length, t = Math.max(0, ...liveClasses(lw).map(c => liveStart(lw, c)));
-          return { t, html: `<tr><td><b>${esc(lw.title)}</b><br><small>Live worksheet${t ? " · " + esc(when(t)) : ""}</small></td><td>${esc(liveClasses(lw).join(", "))}</td><td>${done} / ${all.length}</td><td class="wk-acts"><button class="primary small" type="button" data-wk="lres" data-lid="${esc(lw.id)}">Results</button><button class="ghost small" type="button" data-wk="arch" data-id="${esc(lw.id)}">${isArch(lw.id) ? "Unarchive" : "Archive"}</button></td></tr>` }; };
+          return { t, html: `<tr><td><b>${esc(lw.title)}</b><br><small>Live worksheet${t ? " · " + esc(when(t)) : ""}</small></td><td>${esc(liveClasses(lw).join(", "))}</td><td>${done} / ${all.length}</td><td class="wk-acts"><button class="primary small" type="button" data-wk="lres" data-lid="${esc(lw.id)}">Results</button></td></tr>` }; };
         const workRow = w => { const all = stuOf(w), done = all.filter(s => subOf(w, s.id)).length;
           return `<tr><td><b>${esc(w.title)}</b><br><small>${(w.questions || []).length} questions · ${esc(when(w.created))}${w.open === false ? " · <b>closed</b>" : ""}</small></td><td>${esc((w.classes || []).join(", "))}</td><td>${done} / ${all.length}</td>
-          <td class="wk-acts"><button class="primary small" type="button" data-wk="res" data-id="${w.id}">Answers</button><button class="${w.graded ? "primary" : "ghost"} small" type="button" data-wk="graded" data-id="${w.id}" title="${w.graded ? "Move it back to Classwork" : "Move it to Graded classwork: its mark goes in the Grades sheet as Graded worksheet, not as classwork"}">${w.graded ? "Back to classwork" : "Make graded"}</button><button class="ghost small" type="button" data-wk="toggle" data-id="${w.id}">${w.open === false ? "Open again" : "Close it"}</button><button class="ghost small" type="button" data-wk="arch" data-id="${w.id}">${isArch(w.id) ? "Unarchive" : "Archive"}</button><button class="ghost small" type="button" data-wk="del" data-id="${w.id}">Delete</button></td></tr>`; };
+          <td class="wk-acts"><button class="primary small" type="button" data-wk="res" data-id="${w.id}">Answers</button><button class="${w.graded ? "primary" : "ghost"} small" type="button" data-wk="graded" data-id="${w.id}" title="${w.graded ? "Move it back to Classwork" : "Move it to Graded classwork: its mark goes in the Grades sheet as Graded worksheet, not as classwork"}">${w.graded ? "Back to classwork" : "Make graded"}</button><button class="ghost small" type="button" data-wk="toggle" data-id="${w.id}">${w.open === false ? "Open again" : "Close it"}</button><button class="ghost small" type="button" data-wk="del" data-id="${w.id}">Delete</button></td></tr>`; };
         const thead = `<thead><tr><th>Worksheet</th><th>Classes</th><th>Handed in</th><th></th></tr></thead>`;
         const cw = works.filter(w => !w.graded).map(w => ({ t: w.created || 0, html: workRow(w) })).concat(LIVE_WS.filter(lw => liveClasses(lw).length).map(liveRow)).sort((x, y) => y.t - x.t);
         const gw = works.filter(w => w.graded);
@@ -207,7 +205,6 @@ document.addEventListener("click", async e => {
   if (a === "save") { b.disabled = true; await saveDraft(); b.disabled = false; return; }
   if (a === "res" && w) { cur = w.id; view = "res"; await load(); return render(); }
   if (a === "graded" && w) { await updateDoc(bdoc("work", w.id), { graded: !w.graded }); await load(); return render(); }
-  if (a === "arch") { try { await setArch(b.dataset.id, !isArch(b.dataset.id), CLASSES); } catch { alert("Could not archive. Check your connection."); } return render(); }
   if (a === "toggle" && w) { await updateDoc(bdoc("work", w.id), { open: w.open === false }); await load(); return render(); }
   if (a === "del" && w) {
     const n = subs.filter(x => x.wid === w.id).length;
@@ -342,7 +339,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203h"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203g"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

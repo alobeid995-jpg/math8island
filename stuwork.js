@@ -1,14 +1,14 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1203h";
-import { playerOf, catalog } from "./islandmap.js?v=1203h";
-import { SCR, layer, rt } from "./screenpen.js?v=1203h";
-import { logEv } from "./presence.js?v=1203h";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1203h";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1203g";
+import { playerOf, catalog } from "./islandmap.js?v=1203g";
+import { SCR, layer, rt } from "./screenpen.js?v=1203g";
+import { logEv } from "./presence.js?v=1203g";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1203g";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const when = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-let arch = {}, materials = [], lxs = {}, P = null, base = [], works = [], mine = new Map(), openId = "", me = null, toast = () => {};
+let materials = [], lxs = {}, P = null, base = [], works = [], mine = new Map(), openId = "", me = null, toast = () => {};
 let liveOpen = {}, player = "", lessons = [], played = new Map(), showAll = false, agPlays = new Set(), isAG = false, isEL = false, isSB = false;
 
 export async function initWork(profile, getMe, toastFn) {
@@ -24,8 +24,7 @@ async function load() {
     const w = await getDocs(query(collection(fs, ...base, "work"), where("classes", "array-contains", me.cls)));
     const all = w.docs.map(d => ({ id: d.id, ...d.data() }));
     materials = all.filter(x => x.kind === "material" && Array.isArray(x.units)).sort((a, b) => (b.created || 0) - (a.created || 0));
-    works = all.filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "archive" && x.kind !== "esu" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
-    arch = (all.find(x => x.id === "archive" && x.kind === "archive") || {}).ids || {};
+    works = all.filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
     setUploaded(all); htmlOf = new Map(all.filter(x => x.kind === "htmlws").map(x => [x.id, x.html || ""]));
     window.__calcOff = all.some(x => x.id === "calcoff" && x.kind === "calcoff");
     { const lo = all.find(x => x.id === "liveopen" && x.kind === "liveopen"); liveOpen = (lo && lo.open) || {}; }
@@ -53,28 +52,21 @@ function draw() {
   const box = $("work"); if (!box) return;
   const w = works.find(x => x.id === openId);
   if (w && !mine.has(w.id)) return drawSheet(box, w);
-  const listAll = works.filter(x => x.open !== false || mine.has(x.id));
-  const sheetsOf = arr => arr.map(x => { const s = mine.get(x.id);
+  const list = works.filter(x => x.open !== false || mine.has(x.id));
+  const sheets = list.map(x => { const s = mine.get(x.id);
     return `<div class="wk-card${s ? " done" : ""}"><div><b>${esc(x.title)}</b><small>${x.test && x.test.on ? `<b>TEST · ${x.test.min} minutes</b>` : "Worksheet"} · ${(x.questions || []).length} questions${s ? ` · handed in ${esc(when(s.at))}` : ""}</small></div>
       ${s ? `<span class="wk-tick">Done ✓</span>` : `<button class="primary small" type="button" data-wkact="open" data-id="${x.id}">${x.test && x.test.on ? "Start test" : "Start"}</button>`}</div>`; }).join("");
-  const gamesOf = arr => arr.map((l, i) => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(l.title)}</b><small>${esc(l.date)}</small></div>
+  const shown = showAll ? lessons : lessons.slice(0, 3);
+  const games = shown.map((l, i) => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(l.title)}</b><small>${esc(l.date)}</small></div>
       <div class="wk-games">${l.games.map(g => { const a = played.get(g.id), p = a && (a.r + a.w) ? Math.round(100 * a.r / (a.r + a.w)) : null;
         return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div></div>`).join("");
   const xpNote = k => { const r = lxs[k] || {}; return `<small class="wk-xpnote">${r.perfect ? "⭐ +200 XP earned: all correct!" : r.done ? "✓ +100 XP earned. Get the worksheet 100% right for +100 more." : "Finish everything for +100 XP. Get the worksheet 100% right for +100 more."}</small>`; };
   const agPart = (g, l) => `<span class="wk-tick" style="margin-left:6px;opacity:${agPlays.has(g) ? 1 : .35}">${agPlays.has(g) ? "✓ " : ""}${l}</span>`;
-  const lv = liveList().filter(w => !w.il && !w.gm), ils = liveList().filter(w => w.il), gms = liveList().filter(w => w.gm);
-  const liveOf = arr => arr.map(w => w.pages ? `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
+  const lv = liveList().filter(w => !w.il), ils = liveList().filter(w => w.il);
+  const liveCards = lv.map(w => w.pages ? `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <small>${esc(w.desc || "")}</small><div class="wk-games">${w.pages.map(([f, l], k) => `<button class="wk-game" type="button" data-wkact="live" data-id="${esc(w.id)}" data-p="${k}"><b>${esc(l)}</b></button>`).join("")}</div></div>` : `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <div class="wk-games">${w.up ? `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>Open the worksheet</b><small>${esc(w.desc)}</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button>` : `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${w.games ? "Examples, games and worksheet" : w.noWs ? "Worked example" : "Worked examples, then a worksheet"}</b><small>${esc(w.desc || "Go through the worked examples first. Then the worksheet opens.")}</small>${w.noWs ? "" : xpNote(w.xp || w.id)}
       <span>${agPart(w.id + "-examples", "Examples")}${(w.games || []).map(([k, l]) => agPart(w.id + "-" + k, l)).join("")}${w.noWs ? "" : agPart(w.id + "-ws", "Worksheet")}</span></button>`}</div></div>`).join("");
-  const listN = listAll.filter(x => !arch[x.id]), listA = listAll.filter(x => arch[x.id]), lvN = lv.filter(w => !arch[w.id]), lvA = lv.filter(w => arch[w.id]), ilsN = ils.filter(w => !arch[w.id]), ilsA = ils.filter(w => arch[w.id]), gmsN = gms.filter(w => !arch[w.id]), gmsA = gms.filter(w => arch[w.id]);
-  const lsN = lessons.filter(l => !arch[l.id]), lsA = lessons.filter(l => arch[l.id]), shown = showAll ? lsN : lsN.slice(0, 3);
-  const sheets = sheetsOf(listN), games = gamesOf(shown), liveCards = liveOf(lvN);
-  const gmPend = gmsN.filter(w => !agPlays.has(w.id + "-ws")).length;
-  const gmCards = arr => arr.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>🎮 Play the games</b><small>${esc(w.desc)}</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("");
-  const gmCard = gmsN.length ? `<section class="card wk-box cw-box" id="gmBox"><h3>My Games${gmPend ? ` <span class="cw-badge">${gmPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${gmCards(gmsN)}</div></section>` : "";
-  const archN = listA.length + lvA.length + lsA.length + ilsA.length + gmsA.length;
-  const archBox = archN ? `<section class="card wk-box cw-box arch-box"><details><summary style="cursor:pointer"><h3 style="display:inline">📦 Archived work <small>(${archN})</small></h3></summary><small class="cw-hint">Finished work from before. You can still open it and your marks are kept.</small><div class="cw-scroll">${gmCards(gmsA)}${liveOf(ilsA)}${liveOf(lvA)}${listA.length ? `<div class="wk-list">${sheetsOf(listA)}</div>` : ""}${gamesOf(lsA)}</div></details></section>` : "";
   const matCard = (() => {
     if (!materials.length) return "";
     return `<section class="card wk-box mt-box"><h3>My material</h3>` + materials.map((m, i) => {
@@ -83,18 +75,18 @@ function draw() {
         ${m.units.map(u => `<h4 class="mt-un">${esc(u.title)}</h4>${(u.lessons || []).map(l => { const L = (l.links || []).filter(k => /^https?:\/\//i.test(k.url));
           return `<div class="mt-ls${L.length ? " ok" : ""}"><span class="mt-n">${esc(l.code)}</span><div><b>${esc(l.title)}</b>${L.length ? `<div class="mt-lk">${L.map(k => `<a class="mt-a" href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a>`).join("")}</div>` : `<small>Coming soon</small>`}</div></div>`; }).join("")}`).join("")}</details>`; }).join("") + `</section>`;
   })();
-  const pend = listN.filter(x => !mine.has(x.id)).length
-    + lvN.filter(w => !agPlays.has(w.id + "-ws")).length + shown.filter(l => l.games.some(g => !played.has(g.id))).length;
-  const cwN = (sheets ? 1 : 0) + lvN.length + shown.length;
-  const ilPend = ilsN.filter(w => !agPlays.has(w.id + "-ws")).length;
-  const ilCard = ilsN.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ilsN.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
+  const pend = list.filter(x => !mine.has(x.id)).length
+    + lv.filter(w => !agPlays.has(w.id + "-ws")).length + shown.filter(l => l.games.some(g => !played.has(g.id))).length;
+  const cwN = (sheets ? 1 : 0) + lv.length + shown.length;
+  const ilPend = ils.filter(w => !agPlays.has(w.id + "-ws")).length;
+  const ilCard = ils.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ils.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
   const nudge = pend && remindOn ? `<button class="cw-nudge" type="button" data-wkact="jump"><span class="cw-dot">${pend}</span> Your teacher says: you have ${pend === 1 ? "1 missing classwork" : pend + " missing classwork"}. Please finish ${pend === 1 ? "it" : "them"}. Tap to open.</button>` : "";
-  box.innerHTML = nudge + gmCard + ilCard + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>New work${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
+  box.innerHTML = nudge + ilCard + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>My classwork${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
     <div class="cw-scroll">${liveCards}
     ${sheets ? `<div class="wk-list">${sheets}</div>` : ""}
     ${games}</div>${cwN > 1 ? `<small class="cw-hint">Scroll down inside the box to see more ↓</small>` : ""}
-    ${lsN.length > 3 ? `<button class="ghost small" type="button" data-wkact="more">${showAll ? "Show fewer lessons" : `Show older lessons (${lsN.length - 3})`}</button>` : ""}
-    ${!sheets && !games && !lvN.length ? `<p class="none">No new work assigned.</p>` : ""}</section>` + archBox;
+    ${lessons.length > 3 ? `<button class="ghost small" type="button" data-wkact="more">${showAll ? "Show fewer lessons" : `Show older lessons (${lessons.length - 3})`}</button>` : ""}
+    ${!sheets && !games && !lv.length ? `<p class="none">Nothing to do right now. Your teacher's work will appear here.</p>` : ""}</section>`;
 }
 /* ---------- Test mode: full screen, timer, shuffled questions, warnings when the student leaves the page ---------- */
 const hashSeed = str => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
@@ -311,7 +303,7 @@ let lastSwitch = "";
 setInterval(async () => {
   if (!me || document.hidden || $("wkPlay") || openId || !LIVE_WS.length) return;
   let sig = "";
-  try { const a = await getDoc(doc(fs, ...base, "work", "liveopen")), b = await getDoc(doc(fs, ...base, "work", "remind")), c = await getDoc(doc(fs, ...base, "work", "archive")); sig = JSON.stringify([a.exists() ? a.data().open : null, b.exists() ? b.data().at : null, c.exists() ? c.data().ids : null]); } catch { return; }
+  try { const a = await getDoc(doc(fs, ...base, "work", "liveopen")), b = await getDoc(doc(fs, ...base, "work", "remind")); sig = JSON.stringify([a.exists() ? a.data().open : null, b.exists() ? b.data().at : null]); } catch { return; }
   if (!lastSwitch) { lastSwitch = sig; return; }
   if (sig === lastSwitch) return;
   lastSwitch = sig;

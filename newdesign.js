@@ -363,10 +363,11 @@
     var sv = $("studentsView"); if (!sv || sv.hidden || document.documentElement.classList.contains("nd-today")) { closeDrawer(); return; }
     var c = (typeof cls !== "undefined" && cls) || "", list = [];
     try { list = students.filter(function (x) { return x.cls === c; }); } catch (e) {}
-    var head = $("ndClass"); if (!head) { head = document.createElement("div"); head.id = "ndClass"; head.className = "nd-chead"; head.addEventListener("click", function (e) { if (e.target.closest("[data-ndca]")) hub("att", cls); if (e.target.closest("[data-ndhid]") && window.__openHidden) window.__openHidden(cls); }); sv.insertBefore(head, sv.firstChild); }
+    var head = $("ndClass"); if (!head) { head = document.createElement("div"); head.id = "ndClass"; head.className = "nd-chead"; head.addEventListener("click", function (e) { if (e.target.closest("[data-ndca]")) hub("att", cls); if (e.target.closest("[data-ndhid]") && window.__openHidden) window.__openHidden(cls); if (e.target.closest("[data-ndesu]") && window.__setClassEsu) { var on0 = students.filter(function (x) { return x.cls === cls; }).every(function (x) { return x.prog === "ESU"; }); window.__setClassEsu(cls, !on0); } }); sv.insertBefore(head, sv.firstChild); }
     var g = (c.match(/^(\d+)/) || [])[1];
     head.innerHTML = '<div><p>' + (g ? "Grade " + g + " · " : "") + list.length + " student" + (list.length === 1 ? "" : "s") + '</p><h1>' + esc(c) + "</h1></div>"
       + '<div class="nd-cacts"><button type="button" class="nd-btn" data-act="pkOpen">🎲 Pick a student</button><button type="button" class="nd-btn" data-ndca="1">✓ Attendance</button>'
+      + ((typeof readOnly !== "undefined" && readOnly) || !list.length ? "" : '<button type="button" class="nd-btn" data-ndesu="1">' + (list.every(function (x) { return x.prog === "ESU"; }) ? "ESU class: On ✓" : "Make this an ESU class") + "</button>")
       + ((typeof readOnly !== "undefined" && readOnly) ? "" : '<button type="button" class="nd-btn p" data-act="wcOpen">＋ Give XP to many</button>')
       + (function () { var n = (window.__hiddenStu || []).filter(function (x) { return x.cls === c; }).length; return n ? '<button type="button" class="nd-btn" data-ndhid="1">Hidden (' + n + ")</button>" : ""; })() + "</div>";
     var stt = $("ndCStats"); if (!stt) { stt = document.createElement("div"); stt.id = "ndCStats"; stt.className = "nd-cstats"; head.after(stt); }
