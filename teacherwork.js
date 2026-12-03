@@ -1,10 +1,10 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1203g";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1203g";
-import { autoMail, sendTo } from "./mailer.js?v=1203g";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1203g";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1203h";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1203h";
+import { autoMail, sendTo } from "./mailer.js?v=1203h";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1203h";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,11 +12,12 @@ const norm = s => String(s ?? "").trim().toLowerCase().replace(/\s+/g, "").repla
 const same = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y) return true; const n = Number(x), m = Number(y); return x !== "" && !isNaN(n) && !isNaN(m) && Math.abs(n - m) < 1e-9; };
 const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
-let works = [], subs = [], keys = new Map(), view = "list", cur = null, draft = null, gmode = false;
+let works = [], allW = [], subs = [], keys = new Map(), view = "list", cur = null, draft = null, gmode = false;
 
 async function load() {
   const [w, s, k] = await Promise.all([getDocs(bcol("work")), getDocs(bcol("subs")), getDocs(bcol("workkey"))]);
-  works = w.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
+  works = allW = w.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
+  works = allW.filter(x => !!x.esu === !!window.__esu);   // ESU work lives in its own tab: the normal lists never show it, the ESU tab shows only it
   setUploaded(w.docs.map(d => ({ id: d.id, ...d.data() })));
   subs = s.docs.map(d => ({ id: d.id, ...d.data() }));
   keys = new Map(k.docs.map(d => [d.id, d.data().answers || []]));
@@ -27,7 +28,7 @@ async function load() {
 /* Live worksheets are classwork too: each one counts as a classwork for every class it was started for. */
 let liveOpen = {}, plays = [], remindAt = {};
 /* what a student has not done yet (open worksheets + live worksheets), for the "Missing" reminder */
-const missingOf = s => [...works.filter(w => w.open !== false && (w.classes || []).includes(s.cls) && !subOf(w, s.id)).map(w => w.title),
+const missingOf = s => [...allW.filter(w => w.open !== false && (w.classes || []).includes(s.cls) && !subOf(w, s.id)).map(w => w.title),
   ...LIVE_WS.filter(lw => isLive(lw, liveOpen, s.cls) && !livePlays(lw, s.id).length).map(lw => lw.title)];
 const liveClasses = lw => CLASSES.concat(["8G", "8D"]).filter((c, i, a) => a.indexOf(c) === i).filter(c => isLive(lw, liveOpen, c));
 const liveWsId = lw => lw.noWs ? lw.id + "-examples" : lw.id + "-ws";
@@ -74,7 +75,7 @@ function render() {
           return `<tr><td><b>${esc(w.title)}</b><br><small>${(w.questions || []).length} questions · ${esc(when(w.created))}${w.open === false ? " · <b>closed</b>" : ""}</small></td><td>${esc((w.classes || []).join(", "))}</td><td>${done} / ${all.length}</td>
           <td class="wk-acts"><button class="primary small" type="button" data-wk="res" data-id="${w.id}">Answers</button><button class="${w.graded ? "primary" : "ghost"} small" type="button" data-wk="graded" data-id="${w.id}" title="${w.graded ? "Move it back to Classwork" : "Move it to Graded classwork: its mark goes in the Grades sheet as Graded worksheet, not as classwork"}">${w.graded ? "Back to classwork" : "Make graded"}</button><button class="ghost small" type="button" data-wk="toggle" data-id="${w.id}">${w.open === false ? "Open again" : "Close it"}</button><button class="ghost small" type="button" data-wk="del" data-id="${w.id}">Delete</button></td></tr>`; };
         const thead = `<thead><tr><th>Worksheet</th><th>Classes</th><th>Handed in</th><th></th></tr></thead>`;
-        const cw = works.filter(w => !w.graded).map(w => ({ t: w.created || 0, html: workRow(w) })).concat(LIVE_WS.filter(lw => liveClasses(lw).length).map(liveRow)).sort((x, y) => y.t - x.t);
+        const cw = works.filter(w => !w.graded).map(w => ({ t: w.created || 0, html: workRow(w) })).concat(LIVE_WS.filter(lw => liveClasses(lw).length && !!lw.esu === !!window.__esu).map(liveRow)).sort((x, y) => y.t - x.t);
         const gw = works.filter(w => w.graded);
         return `<h4 style="margin:14px 0 4px">Classwork <small>(live worksheets and normal worksheets together; all count in the Classwork mark)</small></h4>`
           + (cw.length ? `<table class="lg-tbl wk-list">${thead}<tbody>${cw.map(x => x.html).join("")}</tbody></table>` : `<p class="none">No worksheets yet. Tap "New worksheet" to make the first one.</p>`)
@@ -155,7 +156,7 @@ async function saveDraft() {
   const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [] }));
   try {
     await setDoc(bdoc("workkey", id), { answers: qs.map(q => q.key.trim()) });
-    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn } } : {}) });
+    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn } } : {}) });
   } catch (e) { return say("Could not send: " + (e.code || e.message) + ". Check that the new Firebase rules are published."); }
   autoMail("work", d.classes, d.title.trim()).then(r => { if (r) say(`Sent. Emailed ${r.sent} student(s).`); });
   await load(); view = "res"; cur = id; render();
@@ -216,14 +217,15 @@ document.addEventListener("click", async e => {
   if (a === "print") { document.body.classList.add("wk-printing"); window.print(); setTimeout(() => document.body.classList.remove("wk-printing"), 500); }
 });
 
-export async function openWork(mode) {
+export async function openWork(mode, esu) {
+  window.__esu = !!esu;
   $("workModal").hidden = false; view = "list"; gmode = mode === "graded"; $("wkBody").innerHTML = "<p>Loading…</p>";
   try { await load(); } catch (e) { $("wkBody").innerHTML = `<p class="lg-msg">Could not load classwork (${esc(e.code || e.message)}). Check that the new Firebase rules are published.</p><button class="ghost" data-wk="close">Close</button>`; return; }
   if (mode === "new") { draft = { title: "", classes: CLASSES.includes(cls) ? [cls] : [], test: false, tMin: 30, tWarn: 3, questions: [{ q: "", type: "text", opts: "", key: "" }] }; view = "edit"; }
   render();
 }
-window.__newWorksheet = () => openWork("new");
-window.__openGraded = () => openWork("graded");
+window.__newWorksheet = e => openWork("new", e);
+window.__openGraded = e => openWork("graded", e);
 window.__openWatch = async () => { const pm = document.getElementById("progressModal"); if (pm) pm.hidden = true; await openWork(); view = "watch"; render(); };
 
 /* data for the Grades sheet in the Teacher Hub */
@@ -231,8 +233,8 @@ export async function gradeData() {
   await load();
   const lws = LIVE_WS.filter(lw => liveClasses(lw).length).map(lw => ({ id: "live:" + lw.id, classes: liveClasses(lw), graded: false, created: Math.max(0, ...liveClasses(lw).map(c => liveStart(lw, c))), title: lw.title }));
   const lsubs = []; LIVE_WS.forEach(lw => liveStudents(lw).forEach(s => { if (livePlays(lw, s.id).length) lsubs.push({ wid: "live:" + lw.id, sid: s.id, right: 0, n: 0 }); }));
-  return { works: works.map(w => ({ id: w.id, classes: w.classes || [], graded: !!w.graded, created: w.created || 0, title: w.title })).concat(lws),
-    subs: lsubs.concat(subs.map(x => { const w = works.find(y => y.id === x.wid); const sc = w && x.answers ? score(w, x) : null; return { wid: x.wid, sid: x.sid, right: sc ? sc.right : 0, n: sc ? sc.n : 0 }; })) };
+  return { works: allW.map(w => ({ id: w.id, classes: w.classes || [], graded: !!w.graded, created: w.created || 0, title: w.title })).concat(lws),
+    subs: lsubs.concat(subs.map(x => { const w = allW.find(y => y.id === x.wid); const sc = w && x.answers ? score(w, x) : null; return { wid: x.wid, sid: x.sid, right: sc ? sc.right : 0, n: sc ? sc.n : 0 }; })) };
 }
 
 /* ---------- Watch & help: follow a student's worksheet live and draw on it ---------- */
@@ -339,7 +341,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203g"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1203h"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

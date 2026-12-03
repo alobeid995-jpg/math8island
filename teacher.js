@@ -1,27 +1,28 @@
-import { liveScope } from "./liveworks.js?v=1203g";
+import { liveScope } from "./liveworks.js?v=1203h";
 import { onSnapshot, changeEmail, auth, fs, firebaseConfig, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, setBase, bcol, bdoc, signOut, whenUser, profileOf, emailFor, pinKey,
-  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1203g";
-import { db } from "./fbdb.js?v=1203g";
-import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1203g";
-import { downloadBackup } from "./backupxl.js?v=1203g";
-import { openMail, sendRaw } from "./mailer.js?v=1203g";
-import { startUsage } from "./usage.js?v=1203g";
-import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1203g";
-import { openWork, gradeData } from "./teacherwork.js?v=1203g";
-import "./lessonxp.js?v=1203g";
-import { openProgress } from "./progress.js?v=1203g";
-import { openMaterial } from "./material.js?v=1203g";
-import { openLiveWs } from "./liveteacher.js?v=1203g";
-import { openFunpark } from "./fpteacher.js?v=1203g";
-import { openCoconut } from "./coconut.js?v=1203g";
-import { hasFeature, hideCss } from "./features.js?v=1203g";
-import { xpAllowed } from "./ownerpin.js?v=1203g";
+  initializeApp, getAuth, createUserWithEmailAndPassword } from "./fb.js?v=1203h";
+import { db } from "./fbdb.js?v=1203h";
+import { peopleSet, peopleDel, peopleGet, peopleCls } from "./sbdata.js?v=1203h";
+import { downloadBackup } from "./backupxl.js?v=1203h";
+import { openMail, sendRaw } from "./mailer.js?v=1203h";
+import { startUsage } from "./usage.js?v=1203h";
+import { liveLesson, mountTeacherTT, todayLessons } from "./timetable.js?v=1203h";
+import { openWork, gradeData } from "./teacherwork.js?v=1203h";
+import { openEsu } from "./esuhub.js?v=1203h";
+import "./lessonxp.js?v=1203h";
+import { openProgress } from "./progress.js?v=1203h";
+import { openMaterial } from "./material.js?v=1203h";
+import { openLiveWs } from "./liveteacher.js?v=1203h";
+import { openFunpark } from "./fpteacher.js?v=1203h";
+import { openCoconut } from "./coconut.js?v=1203h";
+import { hasFeature, hideCss } from "./features.js?v=1203h";
+import { xpAllowed } from "./ownerpin.js?v=1203h";
 window.xpGate = n => xpAllowed(n); window.wkGradeData = gradeData; window.mailSend = sendRaw;
-import { initChat } from "./chat.js?v=1203g";
-import { openLive } from "./live.js?v=1203g";
-import { openInbox } from "./inbox.js?v=1203g";
-import "./school.js?v=1203g";
-import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1203g";
+import { initChat } from "./chat.js?v=1203h";
+import { openLive } from "./live.js?v=1203h";
+import { openInbox } from "./inbox.js?v=1203h";
+import "./school.js?v=1203h";
+import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1203h";
 
 const $ = id => document.getElementById(id);
 const esc2 = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -151,6 +152,7 @@ $("workBtn").onclick = () => openWork();
 { const lb = document.createElement("button"); lb.className = "ghost small"; lb.id = "liveBtn"; lb.type = "button"; lb.textContent = "Live quiz"; lb.onclick = () => openLive(); $("outBtn").before(lb); }
 { const ml = document.createElement("button"); ml.className = "ghost small"; ml.id = "mlBtn"; ml.type = "button"; ml.textContent = "My lessons"; ml.onclick = () => window.openMyLessons && window.openMyLessons(); $("outBtn").before(ml); }
 { const lw = document.createElement("button"); lw.className = "ghost small"; lw.id = "lwBtn"; lw.type = "button"; lw.textContent = "Live worksheets"; lw.onclick = () => openLiveWs(); $("outBtn").before(lw); }
+{ const eb = document.createElement("button"); eb.className = "ghost small"; eb.id = "esuBtn"; eb.type = "button"; eb.textContent = "ESU"; eb.onclick = () => openEsu(); $("outBtn").before(eb); }
 { const fb = document.createElement("button"); fb.className = "ghost small"; fb.id = "funBtn"; fb.type = "button"; fb.textContent = "Fun Park"; fb.onclick = () => openFunpark(); $("outBtn").before(fb); }
 { const cb = document.createElement("button"); cb.className = "ghost small"; cb.id = "ccBtn"; cb.type = "button"; cb.textContent = "Coconut Crack"; cb.onclick = () => openCoconut(); $("outBtn").before(cb); }
 { const mb = document.createElement("button"); mb.className = "ghost small"; mb.id = "matBtn"; mb.type = "button"; mb.textContent = "My material"; mb.onclick = () => openMaterial(); $("outBtn").before(mb); }
@@ -200,7 +202,7 @@ $("outBtn").onclick = async () => { await signOut(auth); location.href = "index.
   const btns = ["workBtn", "gwBtn", "mlBtn", "lwBtn", "liveBtn", "ccBtn", "funBtn", "inboxBtn", "matBtn", "loginsBtn", "impBtn", "islandBtn", "devBtn", "backupBtn", "mailBtn", "emailBtn"].map(id => $(id)).filter(Boolean);
   btns.forEach(b => holder.appendChild(b));
   const MG_ICON = {"star": "<path d=\"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>", "doc": "<path d=\"M7 3h7l4 4v14H7z\"/><path d=\"M14 3v4h4M10 12h5M10 16h5\"/>", "book": "<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 19V5\"/>", "bolt": "<path d=\"M13 2 5 14h6l-1 8 8-12h-6z\"/>", "quiz": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01\"/>", "nut": "<circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M8 9c1.5-1 6.5-1 8 0M12 5V2\"/>", "park": "<path d=\"M3 21h18M5 21V10l7-6 7 6v11\"/><path d=\"M10 21v-6h4v6\"/>", "mega": "<path d=\"M3 10v4h3l7 4V6L6 10z\"/><path d=\"M17 9a4 4 0 0 1 0 6\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m4 7 8 6 8-6\"/>", "folder": "<path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "key": "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M17 6l3 3\"/>", "chart": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "imp": "<path d=\"M12 3v12M7 10l5 5 5-5\"/><path d=\"M4 21h16\"/>", "save": "<path d=\"M5 3h11l3 3v15H5z\"/><path d=\"M8 3v6h8V3M8 21v-7h8v7\"/>", "code": "<path d=\"m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>"};
-  const MG_META = {"workBtn": ["teach", "Classwork", "Worksheets and answers", "doc", ""], "gwBtn": ["teach", "Graded worksheets", "Marked assessments, by score", "star", ""], "mlBtn": ["teach", "My lessons", "Your lesson slides and links", "book", ""], "lwBtn": ["teach", "Live worksheets", "Start interactive worksheets", "bolt", ""], "liveBtn": ["teach", "Live quiz", "Run a quiz on the board", "quiz", ""], "ccBtn": ["teach", "Coconut Crack", "Whole-class game", "nut", ""], "funBtn": ["teach", "Fun Park", "Revision games", "park", ""], "inboxBtn": ["msg", "Announcements", "Post news to your classes", "mega", "c2"], "mailBtn": ["msg", "Email students", "Emails and reminders", "mail", "c2"], "matBtn": ["msg", "My material", "Files and links for students", "folder", "c2"], "loginsBtn": ["data", "Student logins", "Accounts and PINs", "key", "c3"], "islandBtn": ["data", "Students progress", "Games and lesson results", "chart", "c3"], "impBtn": ["data", "Import old data", "Bring in a saved file", "imp", "c3"], "backupBtn": ["data", "Backup (Excel)", "Download all student data", "save", "c3"], "devBtn": ["acct", "Developer", "Usage and settings", "code", "c4"], "emailBtn": ["acct", "My email & password", "Change email, reset password", "user", "c4"]};
+  const MG_META = {"workBtn": ["teach", "Classwork", "Worksheets and answers", "doc", ""], "gwBtn": ["teach", "Graded worksheets", "Marked assessments, by score", "star", ""], "mlBtn": ["teach", "My lessons", "Your lesson slides and links", "book", ""], "lwBtn": ["teach", "Live worksheets", "Start interactive worksheets", "bolt", ""], "liveBtn": ["teach", "Live quiz", "Run a quiz on the board", "quiz", ""], "ccBtn": ["teach", "Coconut Crack", "Whole-class game", "nut", ""], "esuBtn": ["teach", "ESU", "Work for ESU classes", "star", ""], "funBtn": ["teach", "Fun Park", "Revision games", "park", ""], "inboxBtn": ["msg", "Announcements", "Post news to your classes", "mega", "c2"], "mailBtn": ["msg", "Email students", "Emails and reminders", "mail", "c2"], "matBtn": ["msg", "My material", "Files and links for students", "folder", "c2"], "loginsBtn": ["data", "Student logins", "Accounts and PINs", "key", "c3"], "islandBtn": ["data", "Students progress", "Games and lesson results", "chart", "c3"], "impBtn": ["data", "Import old data", "Bring in a saved file", "imp", "c3"], "backupBtn": ["data", "Backup (Excel)", "Download all student data", "save", "c3"], "devBtn": ["acct", "Developer", "Usage and settings", "code", "c4"], "emailBtn": ["acct", "My email & password", "Change email, reset password", "user", "c4"]};
   const MG_GROUPS = [["teach", "Teaching"], ["msg", "Messages and material"], ["data", "Students and data"], ["acct", "Account"]];
   const mgSync = h => { h.querySelectorAll(".mtile").forEach(t => { const b = t.querySelector("button"); t.hidden = !b || getComputedStyle(b).display === "none"; });
     h.querySelectorAll(".mg-grp").forEach(g => { g.hidden = ![...g.querySelectorAll(".mtile")].some(t => !t.hidden); }); };

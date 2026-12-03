@@ -1,7 +1,7 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203g";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203g";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203h";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203h";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -38,7 +38,7 @@ function ui() {
     }
     if (a === "preview") { preview(b.dataset.id); return; }
     if (a === "delup") { const w = LIVE_WS.find(x => x.id === b.dataset.id); if (!w || !confirm('Delete "' + w.title + '"? Students will no longer see it. Their results stay.')) return; busy = true; paint(); try { await deleteDoc(bdoc("work", w.id)); await refresh(); msg = "Deleted."; } catch { msg = "Could not delete."; } busy = false; paint(); return; }
-    if (a === "create") { modal.hidden = true; if (window.__newWorksheet) window.__newWorksheet(); return; }
+    if (a === "create") { modal.hidden = true; if (window.__newWorksheet) window.__newWorksheet(window.__esu); return; }
     if (a === "exp") { exp = exp === b.dataset.id ? "" : b.dataset.id; paint(); return; }
     const id = b.dataset.id, c = b.dataset.c, now = Date.now(), o = {};
     LIVE_WS.forEach(w => { o[w.id] = {}; cl().forEach(k => { if (isOn(w.id, k)) o[w.id][k] = (open[w.id] && open[w.id][k]) || now; }); });
@@ -58,10 +58,10 @@ function ui() {
 function paint() {
   const b = document.getElementById("lwBody"); if (!b) return;
   const classes = cl();
-  b.innerHTML = `<h3>Live worksheets</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
+  b.innerHTML = `<h3>${window.__esu ? "ESU · Interactive lessons, games and worksheets" : "Live worksheets"}</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
     + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
     + `<div class="lw-card"><h4>Calculator for students</h4><small>Grade 8 students can open it anywhere on the site. Hide it for a class during a test.</small><div class="lw-row">${classes.filter(c => /^8/i.test(c)).map(c => `<button type="button" class="lw-btn${calcOff[c] ? "" : " on"}" data-lw="calc" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${esc(c)} · ${calcOff[c] ? "Hidden" : "On"}</button>`).join("")}</div></div>`
-    + (LIVE_WS.length ? `<div class="lw-list">` + LIVE_WS.map(w => {
+    + (LIVE_WS.some(w => !!w.esu === !!window.__esu) ? `<div class="lw-list">` + LIVE_WS.filter(w => !!w.esu === !!window.__esu).map(w => {
       const on = classes.filter(c => isOn(w.id, c)), x = exp === w.id;
       return `<div class="lw-item${x ? " open" : ""}"><button type="button" class="lw-hd" data-lw="exp" data-id="${esc(w.id)}" aria-expanded="${x}">
           <span class="lw-t"><b>${w.il ? "🎓 " : w.up ? "📄 " : ""}${esc(w.title)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</span>
@@ -84,7 +84,7 @@ function pickHtml(il) {
     const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (students see it):", t0) || "").trim(); if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     busy = true; msg = "Uploading…"; paint();
-    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}) }); await refresh(); exp = id;
+    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true } : {}) }); await refresh(); exp = id;
       msg = `Uploaded "${title}". Press Start for a class when you want students to see it.` + (/MI\.done\s*\(/.test(html) ? "" : " Note: this file does not report results to the site, so students get an \"I finished\" button instead."); }
     catch (e) { msg = "Could not upload: " + ((e && (e.code || e.message)) || "error"); }
     busy = false; paint();
@@ -98,8 +98,8 @@ async function preview(id) {
   ov.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#141b2b;color:#fff;font:600 14px system-ui"><span>Preview (nothing is saved)</span><button type="button" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;background:#2c3856">Close</button></div><iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" style="flex:1;border:0;background:#fff" title="Preview"></iframe>';
   ov.querySelector("iframe").srcdoc = withBridge(html); ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
 }
-export async function openLiveWs() {
-  ui(); modal.hidden = false; msg = ""; await refresh();
+export async function openLiveWs(esu) {
+  window.__esu = !!esu; ui(); modal.hidden = false; msg = ""; await refresh();
   try { const s0 = await getDoc(bdoc("work", "calcoff")); calcOff = (s0.exists() && s0.data().off) || {}; } catch { calcOff = {}; }
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }
   paint();

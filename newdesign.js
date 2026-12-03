@@ -217,6 +217,7 @@
         { k: "t:ml", label: "My lessons", go: function () { press("mlBtn"); } },
         { k: "t:mat", label: "My material", go: function () { press("matBtn"); } },
         { k: "t:lw", label: "Live worksheets", go: function () { press("lwBtn"); } },
+        { k: "t:esu", label: "ESU", go: function () { press("esuBtn"); } },
         { k: "t:lq", label: "Live quiz", go: function () { press("liveBtn"); } },
         { k: "t:cc", label: "Coconut Crack", go: function () { press("ccBtn"); } },
         { k: "t:fp", label: "Fun Park", go: function () { press("funBtn"); } },
