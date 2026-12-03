@@ -1,10 +1,10 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203e";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203e";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203f";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203f";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let modal = null, open = {}, msg = "", busy = false, exp = "";
+let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
 const cl = () => [...new Set([...(typeof CLASSES !== "undefined" ? CLASSES : []), "8G", "8D"])];
 const isOn = (id, c) => isLive(LIVE_WS.find(w => w.id === id), open, c);
 const when = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
@@ -29,6 +29,13 @@ function ui() {
     const a = b.dataset.lw; if (a === "close") { modal.hidden = true; return; }
     if (a === "upload") { pickHtml(false); return; }
     if (a === "uploadil") { pickHtml(true); return; }
+    if (a === "calc") {
+      const c = b.dataset.c, off = { ...calcOff }; if (off[c]) delete off[c]; else off[c] = true;
+      busy = true; paint();
+      try { const classes = Object.keys(off); if (classes.length) await setDoc(bdoc("work", "calcoff"), { kind: "calcoff", off, classes, created: Date.now() }); else await deleteDoc(bdoc("work", "calcoff")).catch(() => {}); calcOff = off; msg = off[c] ? `Calculator is hidden for ${c}.` : `Calculator is back for ${c}.`; }
+      catch { msg = "Could not save. Check your connection and try again."; }
+      busy = false; paint(); return;
+    }
     if (a === "preview") { preview(b.dataset.id); return; }
     if (a === "delup") { const w = LIVE_WS.find(x => x.id === b.dataset.id); if (!w || !confirm('Delete "' + w.title + '"? Students will no longer see it. Their results stay.')) return; busy = true; paint(); try { await deleteDoc(bdoc("work", w.id)); await refresh(); msg = "Deleted."; } catch { msg = "Could not delete."; } busy = false; paint(); return; }
     if (a === "create") { modal.hidden = true; if (window.__newWorksheet) window.__newWorksheet(); return; }
@@ -53,6 +60,7 @@ function paint() {
   const classes = cl();
   b.innerHTML = `<h3>Live worksheets</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
     + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
+    + `<div class="lw-card"><h4>Calculator for students</h4><small>Grade 8 students can open it anywhere on the site. Hide it for a class during a test.</small><div class="lw-row">${classes.filter(c => /^8/i.test(c)).map(c => `<button type="button" class="lw-btn${calcOff[c] ? "" : " on"}" data-lw="calc" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${esc(c)} · ${calcOff[c] ? "Hidden" : "On"}</button>`).join("")}</div></div>`
     + (LIVE_WS.length ? `<div class="lw-list">` + LIVE_WS.map(w => {
       const on = classes.filter(c => isOn(w.id, c)), x = exp === w.id;
       return `<div class="lw-item${x ? " open" : ""}"><button type="button" class="lw-hd" data-lw="exp" data-id="${esc(w.id)}" aria-expanded="${x}">
@@ -92,6 +100,7 @@ async function preview(id) {
 }
 export async function openLiveWs() {
   ui(); modal.hidden = false; msg = ""; await refresh();
+  try { const s0 = await getDoc(bdoc("work", "calcoff")); calcOff = (s0.exists() && s0.data().off) || {}; } catch { calcOff = {}; }
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }
   paint();
 }

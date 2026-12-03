@@ -1,14 +1,14 @@
-import { shopClosedNow } from "./shopstatus.js?v=1203e";
-import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203e";
-import { mySubjects } from "./sbdata.js?v=1203e";
-import { initWork } from "./stuwork.js?v=1203e";
-import { initMsgs } from "./stumsg.js?v=1203e";
-import { initLive } from "./livequiz.js?v=1203e";
-import { initChat } from "./chat.js?v=1203e";
-import { initFunpark } from "./funpark.js?v=1203e";
-import { startPresence, logEv } from "./presence.js?v=1203e";
-import { mountStudentTT } from "./timetable.js?v=1203e";
-import { achCard, initAch } from "./achieve.js?v=1203e";
+import { shopClosedNow } from "./shopstatus.js?v=1203f";
+import { auth, fs, doc, getDoc, onSnapshot, updateDoc, signOut, updatePassword, whenUser, profileOf } from "./fb.js?v=1203f";
+import { mySubjects } from "./sbdata.js?v=1203f";
+import { initWork } from "./stuwork.js?v=1203f";
+import { initMsgs } from "./stumsg.js?v=1203f";
+import { initLive } from "./livequiz.js?v=1203f";
+import { initChat } from "./chat.js?v=1203f";
+import { initFunpark } from "./funpark.js?v=1203f";
+import { startPresence, logEv } from "./presence.js?v=1203f";
+import { mountStudentTT } from "./timetable.js?v=1203f";
+import { achCard, initAch } from "./achieve.js?v=1203f";
 
 const sub = (t, n) => t.split("{n}").join(n);
 let shopSt = null, lastClosed = false;
@@ -224,9 +224,9 @@ start();
 (() => {
   if (document.getElementById("kcBtn")) return;
   const b = document.createElement("button"); b.id = "kcBtn"; b.type = "button"; b.setAttribute("aria-label", "Calculator"); b.title = "Calculator"; b.hidden = true; b.textContent = "🧮";
-  b.style.cssText = "position:fixed;right:0;top:42%;z-index:50;width:40px;height:46px;border-radius:12px 0 0 12px;border:0;background:#2b3341;color:#fff;font-size:22px;box-shadow:-2px 3px 10px rgba(0,0,0,.35);cursor:pointer";
-  b.onclick = () => { import("./kocalcdock.js?v=1203e").then(m => m.default.toggle("r")); };
+  b.style.cssText = "position:fixed;right:0;top:42%;z-index:2147482999;width:40px;height:46px;border-radius:12px 0 0 12px;border:0;background:#2b3341;color:#fff;font-size:22px;box-shadow:-2px 3px 10px rgba(0,0,0,.35);cursor:pointer";
+  b.onclick = () => { import("./kocalcdock.js?v=1203f").then(m => m.default.toggle("r")); };
   document.addEventListener("kcstate", e => { b.style.opacity = e.detail ? ".55" : "1"; });
   document.body.appendChild(b);
-  setInterval(() => { b.hidden = !(me && /^8/i.test(String(me.cls || "").trim())); }, 1000);
+  setInterval(() => { const ok = !!(me && /^8/i.test(String(me.cls || "").trim())) && !window.__calcOff; b.hidden = !ok; if (!ok && window.KOCalcPanel && window.KOCalcPanel.isOpen()) window.KOCalcPanel.minimize(); }, 1000);
 })();
