@@ -252,7 +252,7 @@
         <button class="ml-dk" type="button" data-mlx="picker" aria-label="Random picker" title="Random picker">${WHEEL}</button>
         <button class="ml-dk" type="button" data-mlx="pen" aria-label="Pen and eraser" title="Pen and eraser">✎</button>
         <button class="ml-dk" type="button" data-mlx="timer" aria-label="Timer" title="Timer">⏱</button>
-        <button class="ml-dk" type="button" data-mlx="calc" aria-label="Calculator" title="Calculator">🧮</button>
+        <button class="ml-dk" type="button" data-mlx="calc" aria-label="Calculator" title="Calculator"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="7.7" y="5.2" width="8.6" height="3.6" rx=".8" fill="currentColor" fill-opacity=".25"/><circle cx="8.6" cy="12.3" r=".6" fill="currentColor"/><circle cx="12" cy="12.3" r=".6" fill="currentColor"/><circle cx="15.4" cy="12.3" r=".6" fill="currentColor"/><circle cx="8.6" cy="15.3" r=".6" fill="currentColor"/><circle cx="12" cy="15.3" r=".6" fill="currentColor"/><circle cx="15.4" cy="15.3" r=".6" fill="currentColor"/><circle cx="8.6" cy="18.3" r=".6" fill="currentColor"/><circle cx="12" cy="18.3" r=".6" fill="currentColor"/><circle cx="15.4" cy="18.3" r=".6" fill="currentColor"/></svg></button>
         <button class="ml-dk" type="button" data-mlx="full" aria-label="Full screen" title="Full screen">⛶</button>
         ${l.url ? `<a class="ml-dk" href="${E(/^https?:/i.test(l.orig || "") ? l.orig : l.url)}" target="_blank" rel="noopener" aria-label="Open in a new tab" title="Open in a new tab">↗</a>` : ""}
         <i class="ml-dkp"></i></div>
@@ -295,7 +295,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1203j").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1203k").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
