@@ -1,6 +1,6 @@
 // ESU tab: everything made for the ESU classes lives here, apart from the normal lists.
-import { openWork } from "./teacherwork.js?v=1203m";
-import { openLiveWs } from "./liveteacher.js?v=1203m";
+import { openWork } from "./teacherwork.js?v=1203n";
+import { openLiveWs } from "./liveteacher.js?v=1203n";
 let modal = null;
 function ui() {
   if (modal) return;
