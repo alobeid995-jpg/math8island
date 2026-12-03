@@ -3,7 +3,7 @@
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}#bk{position:fixed;z-index:5;top:10px;right:10px;padding:8px 14px;border-radius:999px;border:2px solid #fff;background:rgba(19,33,63,.85);color:#fff;font:700 14px system-ui;cursor:pointer;opacity:.8}</style></head>
 <body><div id="msg">Opening the lesson…</div><button id="bk" type="button" hidden>✕ Close</button>
 <script type="module">
-import { fs, doc, getDoc, whenUser } from "./fb.js?v=1203h";
+import { fs, doc, getDoc, whenUser } from "./fb.js?v=1203i";
 const m = document.getElementById("msg"), q = new URLSearchParams(location.search), b = q.get("b") || "", id = String(q.get("id") || "").replace(/[^\w-]/g, "");
 (async () => {
   const u = await whenUser();

@@ -13,5 +13,7 @@ const api = {
   toggle(side) { if (!box || box.hidden) api.open(side); else api.minimize(); },
   isOpen: () => !!box && !box.hidden
 };
+// In full screen only the full-screen element and what is inside it is drawn, so the panel moves in there and back out again.
+document.addEventListener("fullscreenchange", () => { if (box) (document.fullscreenElement && document.fullscreenElement.tagName !== "IFRAME" ? document.fullscreenElement : document.body).appendChild(box); });
 window.KOCalcPanel = api;
 export default api;
