@@ -1,10 +1,10 @@
 // ESU tab: everything made for the ESU classes lives here, apart from the normal lists.
 // Levels 1-12: each ESU student has one level; work and games chosen for that level show only to those students.
-import { openWork } from "./teacherwork.js?v=1205a";
-import { openLiveWs } from "./liveteacher.js?v=1205a";
-import { getDocs, setDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1205a";
-import { askLevels } from "./levels.js?v=1205a";
-import { catalog, playerOf } from "./islandmap.js?v=1205a";
+import { openWork } from "./teacherwork.js?v=1205b";
+import { openLiveWs } from "./liveteacher.js?v=1205b";
+import { getDocs, setDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1205b";
+import { askLevels } from "./levels.js?v=1205b";
+import { catalog, playerOf } from "./islandmap.js?v=1205b";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LV = Array.from({ length: 12 }, (_, i) => i + 1);
 let modal = null, view = "home", items = [], gameLv = {}, cat = null, msg = "";
