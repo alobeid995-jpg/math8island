@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1205d";
-import { askLevels } from "./levels.js?v=1205d";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1205d";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1205e";
+import { askLevels } from "./levels.js?v=1205e";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1205e";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -81,7 +81,7 @@ function pickHtml(il) {
   f.onchange = async () => {
     const file = f.files[0]; if (!file) return;
     if (file.size > 3e6) { msg = "That file is too big (over 3 MB). Put the pictures in smaller or ask Claude to shrink it."; return paint(); }
-    const html = await file.text(), t0 = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || file.name.replace(/\.html?$/i, "")).trim();
+    const html = await file.text(), t0 = (() => { const d = document.createElement("textarea"); d.innerHTML = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || ""); return d.value.trim() || file.name.replace(/\.html?$/i, ""); })();
     const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (leave it empty to use the title inside the file):", "") || "").trim() || t0; if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     let lv = null; if (window.__esu) { lv = askLevels(il ? "lesson" : "worksheet"); if (lv === null) return; }

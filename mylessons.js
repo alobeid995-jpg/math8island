@@ -151,10 +151,11 @@
         const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
         if (!/\.html?$/i.test(f.name)) { cmsg = "Pick an .html file."; return renderList(); }
         if (f.size > 3e6) { cmsg = "That file is too big (over 3 MB). Make the pictures smaller, or ask Claude to shrink it."; return renderList(); }
+        const typed = (($$("mlUpTitle") && $$("mlUpTitle").value) || "").trim();   // read it before the list is redrawn (the redraw empties the box)
         cmsg = "Uploading…"; renderList();
         try {
-          const html = await f.text(), inside = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || "").trim();
-          const title = (($$("mlUpTitle") && $$("mlUpTitle").value) || "").trim() || inside || f.name.replace(/\.html?$/i, ""), id = "u" + Date.now().toString(36);
+          const html = await f.text(), inside = (() => { const t = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || "").trim(), d = document.createElement("textarea"); d.innerHTML = t; return d.value.trim(); })();
+          const title = typed || inside || f.name.replace(/\.html?$/i, ""), id = "u" + Date.now().toString(36);
           await store().putHtml(id, title.slice(0, 80), html);
           custom.push({ id, title: title.slice(0, 80), sub: "Uploaded HTML", doc: id, added: Date.now() }); await saveCustom('Uploaded "' + title.slice(0, 80) + '". Tap it to open.');
         } catch { cmsg = "Could not upload. Check your connection and try again."; renderList(); }
@@ -298,7 +299,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1205d").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1205e").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
