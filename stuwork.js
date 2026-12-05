@@ -1,14 +1,16 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1203n";
-import { playerOf, catalog } from "./islandmap.js?v=1203n";
-import { SCR, layer, rt } from "./screenpen.js?v=1203n";
-import { logEv } from "./presence.js?v=1203n";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1203n";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1205a";
+import { playerOf, catalog } from "./islandmap.js?v=1205a";
+import { SCR, layer, rt } from "./screenpen.js?v=1205a";
+import { logEv } from "./presence.js?v=1205a";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1205a";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const when = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 let materials = [], lxs = {}, P = null, base = [], works = [], mine = new Map(), openId = "", me = null, toast = () => {};
+const okLv = x => !Array.isArray(x.lv) || (!!me && me.esuLevel > 0 && x.lv.includes(me.esuLevel));   // work with levels shows only to ESU students of those levels
+let gameLv = {};
 let liveOpen = {}, player = "", lessons = [], played = new Map(), showAll = false, agPlays = new Set(), isAG = false, isEL = false, isSB = false;
 
 export async function initWork(profile, getMe, toastFn) {
@@ -17,15 +19,16 @@ export async function initWork(profile, getMe, toastFn) {
   if (!me) return;
   await load(); draw();
 }
-const liveList = () => LIVE_WS.filter(w => isLive(w, liveOpen, String((me && me.cls) || "").trim()));
+const liveList = () => LIVE_WS.filter(w => okLv(w) && isLive(w, liveOpen, String((me && me.cls) || "").trim()));
 let remindOn = false, htmlOf = new Map();   // the teacher pressed "Remind about missing work" for this class
 async function load() {
   try {
     const w = await getDocs(query(collection(fs, ...base, "work"), where("classes", "array-contains", me.cls)));
     const all = w.docs.map(d => ({ id: d.id, ...d.data() }));
     materials = all.filter(x => x.kind === "material" && Array.isArray(x.units)).sort((a, b) => (b.created || 0) - (a.created || 0));
-    works = all.filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
+    works = all.filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "esugames" && x.kind !== "mylessons" && x.kind !== "htmlws").filter(okLv).sort((a, b) => (b.created || 0) - (a.created || 0));
     setUploaded(all); htmlOf = new Map(all.filter(x => x.kind === "htmlws").map(x => [x.id, x.html || ""]));
+    gameLv = ((all.find(x => x.id === "esugames" && x.kind === "esugames") || {}).lv) || {};
     window.__calcOff = all.some(x => x.id === "calcoff" && x.kind === "calcoff");
     { const lo = all.find(x => x.id === "liveopen" && x.kind === "liveopen"); liveOpen = (lo && lo.open) || {}; }
     { const rd = all.find(x => x.id === "remind" && x.kind === "remind"), at = (rd && rd.at) || {}; remindOn = Object.keys(at).some(k => at[k] && k.toUpperCase() === String(me.cls || "").trim().toUpperCase()); }
@@ -38,10 +41,13 @@ async function load() {
   isEL = /^(8B|8Y|8S|8M|8D)$/i.test(String(me.cls || "").trim());   // elimination lesson: only these four classes
   if (liveList().length) { try { const pl = await getDocs(query(collection(fs, ...base, "plays"), where("sid", "==", P.sid))); let rt = {}; try { const sd = await getDoc(doc(fs, ...base, "students", P.sid)); rt = (sd.exists() && sd.data().rt) || {}; lxs = (sd.exists() && sd.data().lx) || {}; } catch {}
       agPlays = new Set(pl.docs.map(d => d.data()).filter(v => (v.u || v.t || 0) > (rt[v.g] || 0)).map(v => v.g)); } catch {} }
-  if (player) {
+  const gl = (me.esuLevel > 0 ? me.esuLevel : 0) || (player ? 1 : 0);
+  if (gl) {
     try {
       const c = await catalog(), grp = (c.players.find(x => x.id === player) || {}).group;
-      lessons = c.lessons.filter(l => l.group === grp).map(l => ({ ...l, games: c.games.filter(g => g.sec === l.id) })).filter(l => l.games.length);
+      const lvOfGame = (g, l) => Array.isArray(gameLv[g.id]) ? gameLv[g.id] : ({ g2: [2], g4: [5] }[l.group] || []);   // no choice saved yet: the old group decides
+      const want = me.esuLevel > 0 ? me.esuLevel : ({ g2: 2, g4: 5 }[grp] || 0);
+      lessons = c.lessons.map(l => ({ ...l, games: c.games.filter(g => g.sec === l.id && lvOfGame(g, l).includes(want)) })).filter(l => l.games.length);
       const pl = await getDocs(query(collection(fs, ...base, "plays"), where("sid", "==", P.sid)));
       played = new Map();
       pl.docs.forEach(d => { const v = d.data(), a = played.get(v.g) || { r: 0, w: 0 }; a.r += +v.r || 0; a.w += +v.w || 0; played.set(v.g, a); });
@@ -56,10 +62,9 @@ function draw() {
   const sheets = list.map(x => { const s = mine.get(x.id);
     return `<div class="wk-card${s ? " done" : ""}"><div><b>${esc(x.title)}</b><small>${x.test && x.test.on ? `<b>TEST · ${x.test.min} minutes</b>` : "Worksheet"} · ${(x.questions || []).length} questions${s ? ` · handed in ${esc(when(s.at))}` : ""}</small></div>
       ${s ? `<span class="wk-tick">Done ✓</span>` : `<button class="primary small" type="button" data-wkact="open" data-id="${x.id}">${x.test && x.test.on ? "Start test" : "Start"}</button>`}</div>`; }).join("");
-  const shown = showAll ? lessons : lessons.slice(0, 3);
-  const games = shown.map((l, i) => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(l.title)}</b><small>${esc(l.date)}</small></div>
-      <div class="wk-games">${l.games.map(g => { const a = played.get(g.id), p = a && (a.r + a.w) ? Math.round(100 * a.r / (a.r + a.w)) : null;
-        return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div></div>`).join("");
+  const gcards = lessons.flatMap(l => l.games.map(g => ({ g, l })));
+  const games = gcards.length ? `<div class="wk-games">${gcards.map(({ g, l }) => { const a = played.get(g.id), p = a && (a.r + a.w) ? Math.round(100 * a.r / (a.r + a.w)) : null;
+    return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small><small>${esc(l.title)} · ${esc(l.date)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div>` : "";
   const xpNote = k => { const r = lxs[k] || {}; return `<small class="wk-xpnote">${r.perfect ? "⭐ +200 XP earned: all correct!" : r.done ? "✓ +100 XP earned. Get the worksheet 100% right for +100 more." : "Finish everything for +100 XP. Get the worksheet 100% right for +100 more."}</small>`; };
   const agPart = (g, l) => `<span class="wk-tick" style="margin-left:6px;opacity:${agPlays.has(g) ? 1 : .35}">${agPlays.has(g) ? "✓ " : ""}${l}</span>`;
   const lv = liveList().filter(w => !w.il), ils = liveList().filter(w => w.il);
@@ -76,8 +81,8 @@ function draw() {
           return `<div class="mt-ls${L.length ? " ok" : ""}"><span class="mt-n">${esc(l.code)}</span><div><b>${esc(l.title)}</b>${L.length ? `<div class="mt-lk">${L.map(k => `<a class="mt-a" href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a>`).join("")}</div>` : `<small>Coming soon</small>`}</div></div>`; }).join("")}`).join("")}</details>`; }).join("") + `</section>`;
   })();
   const pend = list.filter(x => !mine.has(x.id)).length
-    + lv.filter(w => !agPlays.has(w.id + "-ws")).length + shown.filter(l => l.games.some(g => !played.has(g.id))).length;
-  const cwN = (sheets ? 1 : 0) + lv.length + shown.length;
+    + lv.filter(w => !agPlays.has(w.id + "-ws")).length + gcards.filter(x => !played.has(x.g.id)).length;
+  const cwN = (sheets ? 1 : 0) + lv.length + (gcards.length ? 1 : 0);
   const ilPend = ils.filter(w => !agPlays.has(w.id + "-ws")).length;
   const ilCard = ils.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ils.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
   const nudge = pend && remindOn ? `<button class="cw-nudge" type="button" data-wkact="jump"><span class="cw-dot">${pend}</span> Your teacher says: you have ${pend === 1 ? "1 missing classwork" : pend + " missing classwork"}. Please finish ${pend === 1 ? "it" : "them"}. Tap to open.</button>` : "";
@@ -85,7 +90,6 @@ function draw() {
     <div class="cw-scroll">${liveCards}
     ${sheets ? `<div class="wk-list">${sheets}</div>` : ""}
     ${games}</div>${cwN > 1 ? `<small class="cw-hint">Scroll down inside the box to see more ↓</small>` : ""}
-    ${lessons.length > 3 ? `<button class="ghost small" type="button" data-wkact="more">${showAll ? "Show fewer lessons" : `Show older lessons (${lessons.length - 3})`}</button>` : ""}
     ${!sheets && !games && !lv.length ? `<p class="none">Nothing to do right now. Your teacher's work will appear here.</p>` : ""}</section>`;
 }
 /* ---------- Test mode: full screen, timer, shuffled questions, warnings when the student leaves the page ---------- */

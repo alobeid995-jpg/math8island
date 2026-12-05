@@ -1,7 +1,7 @@
 // Connects the 9S Island games page to Student Island: who is playing, and where the answers go.
-import { auth, fs, doc, getDoc, setDoc, collection, getDocs, query, where, whenUser, profileOf, signOut } from "./fb.js?v=1203n";
+import { auth, fs, doc, getDoc, setDoc, collection, getDocs, query, where, whenUser, profileOf, signOut } from "./fb.js?v=1205a";
 
-import { playerOf } from "./islandmap.js?v=1203n";
+import { playerOf } from "./islandmap.js?v=1205a";
 
 const u = await whenUser();
 const p = u && await profileOf(u.uid);
@@ -32,7 +32,7 @@ if (window.MI_EMBED) document.body.classList.add("mi-embed");
 if (mode === "teacher" && /[#&]view\b/.test(location.hash)) { document.body.classList.add("mi-view"); const b = document.getElementById("miBack"); if (b) b.hidden = true; }   // the teacher's Watch & help window fills #screen with the student's screen
 else if (mode === "teacher") { if (game && api.setStudent("ali")) api.openGame(game); else api.who(); }   // the teacher can try a game; nothing is saved for him
 else {
-  const id = playerOf(me);
+  const id = playerOf(me) || (me && me.esuLevel > 0 ? (me.esuLevel <= 3 ? "ali" : "saud") : "");   // ESU students without a name match: the level picks the look
   document.body.classList.add("mi-student");
   if (!id) api.message("Your games are not ready yet", "Ask your teacher.");
   else if (game) { api.setStudent(id); api.openGame(game); }
@@ -42,7 +42,7 @@ document.getElementById("miBack").onclick = () => { location.href = mode === "te
 
 /* ---------- Watch & help: the teacher sees this game screen as it is now and can draw on it ---------- */
 if (mode === "student" && P.sid) {
-  const { SCR, layer, rt } = await import("./screenpen.js?v=1203n");
+  const { SCR, layer, rt } = await import("./screenpen.js?v=1205a");
   const id = SCR + "_" + P.sid, scr = document.getElementById("screen");
   const host = document.createElement("div"); host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9999"; document.body.appendChild(host);
   const L = layer(host, -1);

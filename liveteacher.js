@@ -1,7 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1203n";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1203n";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1205a";
+import { askLevels } from "./levels.js?v=1205a";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1205a";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -83,8 +84,9 @@ function pickHtml(il) {
     const html = await file.text(), t0 = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || file.name.replace(/\.html?$/i, "")).trim();
     const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (students see it):", t0) || "").trim(); if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
+    let lv = null; if (window.__esu) { lv = askLevels(il ? "lesson" : "worksheet"); if (lv === null) return; }
     busy = true; msg = "Uploading…"; paint();
-    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true } : {}) }); await refresh(); exp = id;
+    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true, lv: lv || [] } : {}) }); await refresh(); exp = id;
       msg = `Uploaded "${title}". Press Start for a class when you want students to see it.` + (/MI\.done\s*\(/.test(html) ? "" : " Note: this file does not report results to the site, so students get an \"I finished\" button instead."); }
     catch (e) { msg = "Could not upload: " + ((e && (e.code || e.message)) || "error"); }
     busy = false; paint();
