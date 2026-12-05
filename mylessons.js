@@ -24,7 +24,7 @@
 .ml-fab:hover,.ml-fab:focus-visible{opacity:1}
 .ml-fab.x{top:10px;right:10px;width:40px;height:40px;font-size:18px;opacity:.65;background:rgba(15,23,42,.62);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ml-bar{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:20px;max-width:calc(100% - 150px);padding:10px 32px;border-radius:999px;background:rgba(15,23,42,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);color:#fff;font:700 clamp(18px,2.4vw,30px)/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-.ml-bar .t{font-weight:800;font-size:.88em;overflow:hidden;text-overflow:ellipsis;min-width:0}.ml-bar .d{flex:none;font-size:.62em;color:#ffd84d}.ml-bar .sp{width:2px;height:1.3em;background:rgba(255,255,255,.3);flex:none}
+.ml-bar .t{font-weight:800;font-size:.88em;overflow:hidden;min-width:0}.ml-bar .d{flex:none;font-size:.62em;color:#ffd84d}.ml-bar .sp{width:2px;height:1.3em;background:rgba(255,255,255,.3);flex:none}
 .ml-bar .short{display:none}@media (max-width:1000px){.ml-bar .full{display:none}.ml-bar .short{display:inline}}
 .ml-pill{flex:none;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:800 .75em system-ui}
 .ml-pill[hidden],.ml-bar .sp[hidden]{display:none}
@@ -259,6 +259,9 @@
       <aside class="ml-p" id="mlPanel" hidden aria-label="Class panel"></aside>`;
     if (l.html) { const base = '<base href="' + location.href.replace(/[^/]*$/, "") + '">'; ov.querySelector("iframe").srcdoc = /<head[^>]*>/i.test(l.html) ? l.html.replace(/<head[^>]*>/i, m0 => m0 + base) : base + l.html; }
     document.body.appendChild(ov); document.body.classList.add("wk-noscroll");
+    { const tt = ov.querySelector("#mlTtl");   // a long title gets a smaller font so it always fits in the bar (no "…")
+      const fit = () => { if (!tt || !document.body.contains(ov)) return; tt.style.fontSize = ""; let f = parseFloat(getComputedStyle(tt).fontSize) || 24; for (let i = 0; i < 40 && tt.scrollWidth > tt.clientWidth + 1 && f > 11; i++) { f *= .94; tt.style.fontSize = f + "px"; } };
+      fit(); const ft = setInterval(() => { if (!document.body.contains(ov)) clearInterval(ft); else fit(); }, 600); addEventListener("resize", fit); }
     panel = ov.querySelector("#mlPanel"); sel = auto() || (typeof cls !== "undefined" ? cls : classes()[0]) || ""; lastAuto = auto() || ""; openSid = ""; note = ""; current = null; rc = sel; wcView = false; wcSel = new Set(inClass(sel).map(x => x.id)); fNote = ""; fwOpen = false; outView = false; dockSide = ""; clearTimeout(dockT);
     setupFloat(); setupPen(); setupTimer(); $$("mlDock").addEventListener("pointerdown", armDock); placeDock(); ov.addEventListener("click", onClick); ov.addEventListener("input", e => { if (e.target.id === "mlWcAmt") wcAmt = e.target.value; if (e.target.id === "mlWcWhy") wcWhy = e.target.value; });
     ov.addEventListener("change", e => { if (e.target.id === "mlWcB") { wcB = e.target.value; paint(); } });
@@ -295,7 +298,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1205b").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1205c").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
