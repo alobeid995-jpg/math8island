@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1207e";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207e";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207e";
-import { autoMail, sendTo } from "./mailer.js?v=1207e";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207e";
+import { askLevels } from "./levels.js?v=1207f";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207f";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207f";
+import { autoMail, sendTo } from "./mailer.js?v=1207f";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207f";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -158,7 +158,7 @@ async function saveDraft() {
   const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [] }));
   try {
     await setDoc(bdoc("workkey", id), { answers: qs.map(q => q.key.trim()) });
-    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn, one: !!d.tOne, hold: d.tHold !== false && !!window.__esu, from: d.tFrom ? new Date(d.tFrom).getTime() : 0, to: d.tTo ? new Date(d.tTo).getTime() : 0 } } : {}) });
+    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn, one: !!d.tOne, hold: d.tHold !== false, from: d.tFrom ? new Date(d.tFrom).getTime() : 0, to: d.tTo ? new Date(d.tTo).getTime() : 0 } } : {}) });
   } catch (e) { return say("Could not send: " + (e.code || e.message) + ". Check that the new Firebase rules are published."); }
   autoMail("work", d.classes, d.title.trim()).then(r => { if (r) say(`Sent. Emailed ${r.sent} student(s).`); });
   await load(); view = "res"; cur = id; render();
@@ -223,7 +223,7 @@ export async function openWork(mode, esu) {
   window.__esu = !!esu;
   $("workModal").hidden = false; view = "list"; gmode = mode === "graded"; $("wkBody").innerHTML = "<p>Loading…</p>";
   try { await load(); } catch (e) { $("wkBody").innerHTML = `<p class="lg-msg">Could not load classwork (${esc(e.code || e.message)}). Check that the new Firebase rules are published.</p><button class="ghost" data-wk="close">Close</button>`; return; }
-  if (mode === "new") { draft = { title: "", classes: CLASSES.includes(cls) ? [cls] : [], test: false, tMin: 30, tWarn: 3, questions: [{ q: "", type: "text", opts: "", key: "" }] }; view = "edit"; }
+  if (mode === "new" || mode === "newt") { draft = { title: "", classes: CLASSES.includes(cls) ? [cls] : [], test: mode === "newt", tMin: 30, tWarn: 3, tHold: true, questions: [{ q: "", type: "text", opts: "", key: "" }] }; view = "edit"; }
   render();
 }
 window.__newWorksheet = e => openWork("new", e);
@@ -343,7 +343,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207e"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207f"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207e";
-import { askLevels } from "./levels.js?v=1207e";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207e";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207f";
+import { askLevels } from "./levels.js?v=1207f";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207f";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -86,7 +86,7 @@ function pickHtml(il) {
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     let lv = null; if (window.__esu) { lv = askLevels(il ? "lesson" : "worksheet"); if (lv === null) return; }
     let test = null;
-    if (window.__esu && !il && confirm("Is this a TEST? OK = test mode (timer, full screen, warnings, mark hidden until you release it). Cancel = normal worksheet.")) {
+    if (!il && (window.__asTest || (window.__esu && confirm("Is this a TEST? OK = test mode (timer, full screen, warnings, mark hidden until you release it). Cancel = normal worksheet.")))) {
       const mn = parseInt(prompt("Minutes for the test:", "30"), 10), wn = parseInt(prompt("Warnings allowed before it is handed in by itself:", "3"), 10);
       test = { on: true, min: Math.max(1, Math.min(180, mn || 30)), warn: Math.max(0, Math.min(20, isNaN(wn) ? 3 : wn)), hold: true, from: 0, to: 0 };
       const f = prompt("When does it open? Type date and time like 2026-12-08 08:30, or leave empty for now.", ""), t2 = prompt("When does it close? Same format, or leave empty for no end.", "");
@@ -107,7 +107,8 @@ async function preview(id) {
   ov.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#141b2b;color:#fff;font:600 14px system-ui"><span>Preview (nothing is saved)</span><button type="button" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;background:#2c3856">Close</button></div><iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" style="flex:1;border:0;background:#fff" title="Preview"></iframe>';
   ov.querySelector("iframe").srcdoc = withBridge(html); ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
 }
-export async function openLiveWs(esu) {
+export async function openLiveWs(esu, asTest) {
+  window.__asTest = !!asTest;
   window.__esu = !!esu; ui(); modal.hidden = false; msg = ""; await refresh();
   try { const s0 = await getDoc(bdoc("work", "calcoff")); calcOff = (s0.exists() && s0.data().off) || {}; } catch { calcOff = {}; }
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }

@@ -223,6 +223,7 @@
         { k: "t:fp", label: "Fun Park", go: function () { press("funBtn"); } },
         { k: "t:wh", label: "Watch & help", go: function () { if (window.__openWatch) window.__openWatch(); } }] },
       { k: "assess", label: "Assess", sub: [
+        { k: "a:as", label: "Assessment", go: function () { press("asBtn"); } },
         { k: "a:cw", label: "Classwork", go: function () { press("workBtn"); } },
         { k: "a:gw", label: "Graded worksheets", go: function () { press("gwBtn"); } },
         { k: "h:marks", label: "Marks", go: function () { hub("marks"); } },
