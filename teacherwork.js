@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1207d";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207d";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207d";
-import { autoMail, sendTo } from "./mailer.js?v=1207d";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207d";
+import { askLevels } from "./levels.js?v=1207e";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207e";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207e";
+import { autoMail, sendTo } from "./mailer.js?v=1207e";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207e";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -40,7 +40,7 @@ const stuOf = w => students.filter(s => (w.classes || []).includes(s.cls)).sort(
 const subOf = (w, sid) => subs.find(x => x.wid === w.id && x.sid === sid);
 /* A test hands in its proctoring record as the last "answer": "@@test {json}" (w = warnings, l = log, s = seconds used, r = why it ended). */
 const tinfo = sub => { const a = (sub && sub.answers) || [], m = a[a.length - 1]; if (typeof m === "string" && m.startsWith("@@test ")) { try { return JSON.parse(m.slice(7)); } catch {} } return null; };
-const tKind = { tab: "left the tab", fs: "left full screen", blur: "left the window", reload: "reloaded the page" };
+const tKind = { tab: "left the tab", fs: "left full screen", blur: "left the window", reload: "reloaded the page", shot: "pressed the screenshot key", copy: "tried to copy", paste: "tried to paste", menu: "tried the right-click menu" };
 const tText = t => t ? `${t.w} warning${t.w === 1 ? "" : "s"}${t.r === "locked" ? " · locked" : t.r === "time" ? " · time ended" : ""} · ${Math.round((t.s || 0) / 60 * 10) / 10} min` : "";
 const tTitle = t => t ? (t.l || []).map(x => `${Math.floor(x.t / 60)}:${String(x.t % 60).padStart(2, "0")} ${tKind[x.k] || x.k}`).join("\n") : "";
 function score(w, sub) {
@@ -89,7 +89,7 @@ function render() {
       <div class="wk-f">Send to <div class="wk-cls">${CLASSES.map(c => `<label><input type="checkbox" data-wkcls="${esc(c)}" ${d.classes.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}
         <button class="ghost small" type="button" data-wk="allcls">All my classes</button></div></div>
       <div class="wk-f" style="border:2px solid var(--line,#cdd5e3);border-radius:12px;padding:10px 12px"><label><input type="checkbox" id="wkTest" data-wk="testtog" ${d.test ? "checked" : ""}> <b>Test mode</b> <small>(full screen, timer, shuffled questions, warnings when the student leaves the page)</small></label>
-        ${d.test ? `<div class="wk-row" style="margin-top:8px"><label>Time <input id="wkTMin" type="number" min="1" max="180" value="${d.tMin}" style="width:70px"> minutes</label><label>Warnings allowed <input id="wkTWarn" type="number" min="0" max="20" value="${d.tWarn}" style="width:70px"></label></div><small>After the last warning the test is handed in by itself. Use a laptop or computer: full screen does not work on most phones.</small>` : ""}</div>
+        ${d.test ? `<div class="wk-row" style="margin-top:8px"><label>Time <input id="wkTMin" type="number" min="1" max="180" value="${d.tMin}" style="width:70px"> minutes</label><label>Warnings allowed <input id="wkTWarn" type="number" min="0" max="20" value="${d.tWarn}" style="width:70px"></label></div><div class="wk-row" style="margin-top:8px;flex-wrap:wrap"><label><input type="checkbox" id="wkTOne" ${d.tOne ? "checked" : ""}> One question per screen, no going back</label><label><input type="checkbox" id="wkTHold" ${d.tHold !== false ? "checked" : ""}> Hide marks until I release them</label></div><div class="wk-row" style="margin-top:8px;flex-wrap:wrap"><label>Opens <input id="wkTFrom" type="datetime-local" value="${d.tFrom || ""}"></label><label>Closes <input id="wkTTo" type="datetime-local" value="${d.tTo || ""}"></label></div><small>Leave Opens and Closes empty for no time window. After the last warning the test is handed in by itself. Copy, paste, right click and a screenshot key count as warnings. Use a laptop or computer: full screen does not work on most phones.</small>` : ""}</div>
       <ol class="wk-qs">${d.questions.map((q, i) => `<li>
         <textarea data-wkq="${i}" data-k="q" rows="2" maxlength="600" placeholder="Question ${i + 1}">${esc(q.q)}</textarea>
         <div class="wk-row"><select data-wkq="${i}" data-k="type"><option value="text" ${q.type === "text" ? "selected" : ""}>Answer box</option><option value="mc" ${q.type === "mc" ? "selected" : ""}>Multiple choice</option></select>
@@ -126,7 +126,7 @@ function render() {
 function readDraft() {
   if (view !== "edit") return;
   draft.title = ($("wkTitle") || {}).value || "";
-  if ($("wkTest")) { draft.test = $("wkTest").checked; draft.tMin = Math.max(1, Math.min(180, +($("wkTMin") || {}).value || 30)); draft.tWarn = Math.max(0, Math.min(20, +($("wkTWarn") || {}).value || 0)); }
+  if ($("wkTest")) { draft.test = $("wkTest").checked; draft.tMin = Math.max(1, Math.min(180, +($("wkTMin") || {}).value || 30)); draft.tWarn = Math.max(0, Math.min(20, +($("wkTWarn") || {}).value || 0)); draft.tOne = !!($("wkTOne") && $("wkTOne").checked); draft.tHold = $("wkTHold") ? $("wkTHold").checked : true; draft.tFrom = ($("wkTFrom") || {}).value || ""; draft.tTo = ($("wkTTo") || {}).value || ""; }
   draft.classes = [...document.querySelectorAll("[data-wkcls]")].filter(x => x.checked).map(x => x.dataset.wkcls);
   document.querySelectorAll("[data-wkq]").forEach(el => { draft.questions[+el.dataset.wkq][el.dataset.k] = el.value; });
 }
@@ -158,7 +158,7 @@ async function saveDraft() {
   const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [] }));
   try {
     await setDoc(bdoc("workkey", id), { answers: qs.map(q => q.key.trim()) });
-    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn } } : {}) });
+    await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, min: d.tMin, warn: d.tWarn, one: !!d.tOne, hold: d.tHold !== false && !!window.__esu, from: d.tFrom ? new Date(d.tFrom).getTime() : 0, to: d.tTo ? new Date(d.tTo).getTime() : 0 } } : {}) });
   } catch (e) { return say("Could not send: " + (e.code || e.message) + ". Check that the new Firebase rules are published."); }
   autoMail("work", d.classes, d.title.trim()).then(r => { if (r) say(`Sent. Emailed ${r.sent} student(s).`); });
   await load(); view = "res"; cur = id; render();
@@ -343,7 +343,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207d"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207e"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");
@@ -392,3 +392,5 @@ async function downloadTemplate() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "Worksheet template.xlsx"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   } catch (e) { const m = $("wkMsg"); if (m) m.textContent = "Could not make the template: " + (e.message || e); }
 }
+
+export async function markOf(w, sub) { if (!keys.has(w.id)) { try { const k = await getDoc(bdoc("workkey", w.id)); keys.set(w.id, (k.exists() && k.data().answers) || []); } catch {} } const r = score(w, sub); return { r: r.right, n: r.n }; }

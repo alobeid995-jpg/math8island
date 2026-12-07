@@ -1,10 +1,10 @@
 // ESU tab: everything made for the ESU classes lives here, apart from the normal lists.
 // Levels 1-12: each ESU student has one level; work and games chosen for that level show only to those students.
-import { openWork } from "./teacherwork.js?v=1207d";
-import { openLiveWs } from "./liveteacher.js?v=1207d";
-import { getDocs, setDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207d";
-import { askLevels } from "./levels.js?v=1207d";
-import { catalog, playerOf } from "./islandmap.js?v=1207d";
+import { openWork, markOf } from "./teacherwork.js?v=1207e";
+import { openLiveWs } from "./liveteacher.js?v=1207e";
+import { getDocs, setDoc, updateDoc, bcol, bdoc, query, where } from "./fb.js?v=1207e";
+import { askLevels } from "./levels.js?v=1207e";
+import { catalog, playerOf } from "./islandmap.js?v=1207e";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LV = Array.from({ length: 12 }, (_, i) => i + 1);
 let modal = null, view = "home", items = [], gameLv = {}, cat = null, msg = "";
@@ -17,7 +17,7 @@ async function seed() {   // one time: students with no level yet get the levels
 }
 async function loadItems() {
   const docs = (await getDocs(bcol("work"))).docs.map(d => ({ id: d.id, ...d.data() }));
-  items = docs.filter(x => x.esu && x.title && x.kind !== "esugames").sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, kind: x.kind === "htmlws" ? (x.il ? "Interactive lesson" : "HTML worksheet") : x.test && x.test.on ? "Test" : "Worksheet", lv: Array.isArray(x.lv) ? x.lv : null }));
+  items = docs.filter(x => x.esu && x.title && x.kind !== "esugames").sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, kind: x.kind === "htmlws" ? (x.il ? "Interactive lesson" : "HTML worksheet") : x.test && x.test.on ? "Test" : "Worksheet", lv: Array.isArray(x.lv) ? x.lv : null, test: !!(x.test && x.test.on), hold: !!(x.test && x.test.hold), released: !!x.released, html: x.kind === "htmlws", doc: x }));
   const g = docs.find(x => x.id === "esugames"); gameLv = (g && g.lv) || {};
   cat = await catalog();
 }
@@ -28,6 +28,7 @@ function body() {
     + '<div style="display:grid;gap:8px">'
     + '<button class="primary" type="button" data-esu="students">Students and levels</button>'
     + '<button class="primary" type="button" data-esu="items">Levels of worksheets, tests and lessons</button>'
+    + '<button class="primary" type="button" data-esu="tests">Tests: release marks</button>'
     + '<button class="primary" type="button" data-esu="games">Games (each game is its own card)</button>'
     + '<button class="ghost" type="button" data-esu="new">＋ New worksheet or test</button>'
     + '<button class="ghost" type="button" data-esu="work">Worksheets and tests</button>'
@@ -40,6 +41,7 @@ function body() {
     return back + '<p style="margin:0 0 8px">Choose the level of each student. "Whole class" sets every student of that class.</p>' + Object.keys(byCls).sort().map(c => `<div class="esu-cls"><div class="esu-ch"><b>${esc(c)}</b><span>Whole class: <select data-esu="clslv" data-c="${esc(c)}"><option value="">—</option>${LV.map(n => `<option value="${n}">Level ${n}</option>`).join("")}</select></span></div>`
       + byCls[c].sort((a, b) => a.name.localeCompare(b.name)).map(s => `<div class="esu-row"><span>${esc(s.name)}</span><select data-esu="stlv" data-id="${esc(s.id)}"><option value="0">No level</option>${LV.map(n => `<option value="${n}"${s.level === n ? " selected" : ""}>Level ${n}</option>`).join("")}</select></div>`).join("") + "</div>").join("");
   }
+  if (view === "tests") { const T = items.filter(x => x.test); return back + '<p style="margin:0 0 8px">Students hand in a test and see no mark. Press Release to show every handed-in student their mark. Press Hide to take it away again. If more students hand in later, press Release again.</p>' + (T.length ? T.map(x => `<div class="esu-row"><span><b>${esc(x.title)}</b> <small>${x.html ? "HTML test" : "Test"} · ${x.released ? "marks released" : "marks hidden"}</small></span><button class="${x.released ? "ghost" : "primary"} small" type="button" data-esu="rel" data-id="${esc(x.id)}" data-on="${x.released ? 0 : 1}">${x.released ? "Hide marks" : "Release marks"}</button></div>`).join("") : "<p>No tests yet. Make a test from New worksheet or test (Test mode), or upload an HTML test.</p>"); }
   if (view === "items") return back + '<p style="margin:0 0 8px">Tap the levels that should see it. No level selected = hidden from everyone.</p>' + (items.length ? items.map(x => `<div class="esu-row col"><span><b>${esc(x.title)}</b> <small>${x.kind}${x.lv ? "" : " · old item: shown to its whole class"}</small></span>${chips(x.id, x.lv || [], "item")}</div>`).join("") : "<p>Nothing uploaded in ESU yet.</p>");
   if (view === "games") return back + '<p style="margin:0 0 8px">Every game shows to the students of the levels you tap. Today\'s games were set from the old groups (Ali and Abood = level 2, Saud = level 5).</p>' + (cat ? cat.lessons.map(l => { const gs = cat.games.filter(g => g.sec === l.id); if (!gs.length) return ""; return `<details class="esu-ls"><summary><b>${esc(l.title)}</b> <small>${esc(l.date)}</small></summary>${gs.map(g => `<div class="esu-row col"><span><b>${esc(g.title)}</b> <small>${esc(g.desc)}</small></span>${chips(g.id, gameDefault(g, l), "game")}</div>`).join("")}</details>`; }).join("") : "<p>Loading…</p>");
   return "";
@@ -66,6 +68,16 @@ function ui() {
     if (a === "home") { view = "home"; msg = ""; return paint(); }
     if (a === "students") { view = "students"; msg = "Setting levels…"; paint(); await seed(); msg = ""; return paint(); }
     if (a === "items") { view = "items"; msg = "Loading…"; paint(); try { await loadItems(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
+    if (a === "tests") { view = "tests"; msg = "Loading…"; paint(); try { await loadItems(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
+    if (a === "rel") {
+      const x = items.find(i => i.id === b.dataset.id), on = b.dataset.on === "1"; if (!x) return; msg = on ? "Releasing…" : "Hiding…"; modal.querySelector("#esuMsg").textContent = msg; b.disabled = true;
+      try {
+        const subs = (await getDocs(query(bcol("subs"), where("wid", "==", x.id)))).docs.map(d => ({ id: d.id, ...d.data() }));
+        for (const sb of subs) { let rel = null; if (on) { if (x.html) { const h = sb.hr || { r: 0, w: 0 }; rel = { r: h.r || 0, n: (h.r || 0) + (h.w || 0) }; } else { const m = await markOf({ id: x.id }, sb); rel = { r: m.r, n: m.n }; } } await updateDoc(bdoc("subs", sb.id), { rel }); }
+        await updateDoc(bdoc("work", x.id), { released: on }); x.released = on; msg = on ? `Released to ${subs.length} student(s) ✓` : "Marks hidden ✓";
+      } catch (e) { msg = "Could not do it: " + ((e && (e.code || e.message)) || "error"); }
+      return paint();
+    }
     if (a === "games") { view = "games"; msg = "Loading…"; paint(); try { await loadItems(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
     if (a === "chip") {
       const id = b.dataset.id, n = +b.dataset.n, on = !b.classList.contains("on");

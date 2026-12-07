@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207d";
-import { askLevels } from "./levels.js?v=1207d";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207d";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207e";
+import { askLevels } from "./levels.js?v=1207e";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207e";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -85,8 +85,15 @@ function pickHtml(il) {
     const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (leave it empty to use the title inside the file):", "") || "").trim() || t0; if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     let lv = null; if (window.__esu) { lv = askLevels(il ? "lesson" : "worksheet"); if (lv === null) return; }
+    let test = null;
+    if (window.__esu && !il && confirm("Is this a TEST? OK = test mode (timer, full screen, warnings, mark hidden until you release it). Cancel = normal worksheet.")) {
+      const mn = parseInt(prompt("Minutes for the test:", "30"), 10), wn = parseInt(prompt("Warnings allowed before it is handed in by itself:", "3"), 10);
+      test = { on: true, min: Math.max(1, Math.min(180, mn || 30)), warn: Math.max(0, Math.min(20, isNaN(wn) ? 3 : wn)), hold: true, from: 0, to: 0 };
+      const f = prompt("When does it open? Type date and time like 2026-12-08 08:30, or leave empty for now.", ""), t2 = prompt("When does it close? Same format, or leave empty for no end.", "");
+      const ms = v => { const d = new Date(String(v || "").trim().replace(" ", "T")); return isNaN(d) ? 0 : d.getTime(); }; test.from = ms(f); test.to = ms(t2);
+    }
     busy = true; msg = "Uploading…"; paint();
-    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true, lv: lv || [] } : {}) }); await refresh(); exp = id;
+    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(test ? { test } : {}) }); await refresh(); exp = id;
       msg = `Uploaded "${title}". Press Start for a class when you want students to see it.` + (/MI\.done\s*\(/.test(html) ? "" : " Note: this file does not report results to the site, so students get an \"I finished\" button instead."); }
     catch (e) { msg = "Could not upload: " + ((e && (e.code || e.message)) || "error"); }
     busy = false; paint();
