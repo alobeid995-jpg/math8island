@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207l";
-import { askLevels } from "./levels.js?v=1207l";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207l";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207m";
+import { askLevels } from "./levels.js?v=1207m";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207m";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -114,5 +114,9 @@ export async function uploadHtmlTest(file, cfg) {
   const t0 = d.value.trim().split(/\s*[·|•]\s*/).filter((x, i) => i === 0 || !/^(Q\d|Questions?\s*\d|Interactive|Worksheet|Slides?)/i.test(x)).join(" · ") || file.name.replace(/\.html?$/i, "");
   const title = (cfg.title || t0).slice(0, 80), ms = v => { const x = v ? new Date(v).getTime() : 0; return isNaN(x) ? 0 : x; }, id = "h" + Date.now().toString(36);
   await setDoc(bdoc("work", id), { kind: "htmlws", title, sub: "", html, classes: cfg.classes, created: Date.now(), ...(cfg.esu ? { esu: true, lv: cfg.lv || [] } : {}), test: { on: true, att: cfg.att || 1, min: cfg.min, warn: cfg.warn, hold: cfg.hold !== false, from: ms(cfg.from), to: ms(cfg.to) } });
+  try {   // an uploaded HTML file is only seen by a class once it is started: start it for the chosen classes now (the time window still applies)
+    const s = await getDoc(bdoc("work", "liveopen")), o = (s.exists() && s.data().open) || {}, now = Date.now(); o[id] = {}; cfg.classes.forEach(c => { o[id][c] = now; });
+    await setDoc(bdoc("work", "liveopen"), { kind: "liveopen", open: o, classes: [...new Set(Object.values(o).flatMap(m => Object.keys(m)))], created: now });
+  } catch {}
   return { id, title, reports: /MI\.done\s*\(/.test(html) };
 }
