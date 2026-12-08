@@ -39,7 +39,7 @@ html.sn #app>*{grid-column:1/-1}
 html.sn #app>section.card:first-of-type{order:1!important}
 html.sn #app>.bknote{order:2!important}
 html.sn #stuTop #stuNews{order:3!important;grid-column:1/-1}
-html.sn .wrap>#work{order:4!important;grid-column:1}
+html.sn .wrap>#work{order:4!important;grid-column:1}html.sn .wrap>#work{grid-row:span 2}html[data-sn="work"] .wrap>#work{grid-row:auto}
 html.sn #stuTop #stuTT{order:5!important;grid-column:2}
 html.sn #app>.sn-log{order:6!important;grid-column:2}
 html.sn .wrap>#stuMsg{order:6!important;grid-column:1}

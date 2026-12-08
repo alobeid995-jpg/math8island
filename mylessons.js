@@ -299,7 +299,7 @@
       if (k === "panel") { panel.hidden = !panel.hidden; if (!panel.hidden) paint(); placeDock(); return; }
       if (k === "hide") { panel.hidden = true; placeDock(); return; }
       if (k === "out") { panel.hidden = false; outView = true; wcView = false; note = ""; paint(); placeDock(); return; }
-      if (k === "calc") { import("./kocalcdock.js?v=1208b").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
+      if (k === "calc") { import("./kocalcdock.js?v=1208c").then(m => { if (!kcBound) { kcBound = true; document.addEventListener("kcstate", () => placeDock()); } m.default.toggle(dockSide || "r", dockSide === "r" ? (panel && !panel.hidden ? panel.getBoundingClientRect().width : 0) : 0); placeDock(); }); return; }
       if (k === "dock") { showDock(x.dataset.side); return; }
       if (k === "picker") { fwOpen = !fwOpen; fw.hidden = !fwOpen; if (fwOpen) { placeFloat(); paintFloat(); } return; }
     }
