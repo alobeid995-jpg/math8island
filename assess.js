@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1207t";
-import { openNewTest } from "./newtest.js?v=1207t";
-import { openLive } from "./live.js?v=1207t";
-import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207t";
+import { openWork, markOf } from "./teacherwork.js?v=1207u";
+import { openNewTest } from "./newtest.js?v=1207u";
+import { openLive } from "./live.js?v=1207u";
+import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207u";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 
@@ -32,11 +32,11 @@ async function loadTests(force) {
   const docs = (await getDocs(query(bcol("work"), where("test.on", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() }));
   tests = docs.filter(x => x.title).sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, html: x.kind === "htmlws", released: !!x.released, esu: !!x.esu, cls: (x.classes || []).join(", "), lv: Array.isArray(x.lv) ? x.lv : null, t: x.test, n: 0 }));
   testsAt = Date.now();
-  try { const c = {}; for (let k = 0; k < tests.length; k += 10) { const ids = tests.slice(k, k + 10).map(t => t.id); (await getDocs(query(bcol("subs"), where("wid", "in", ids)))).docs.forEach(d => { const s = d.data(); (c[s.wid] = c[s.wid] || new Set()).add(s.sid); }); } tests.forEach(t => { t.n = c[t.id] ? c[t.id].size : 0; }); } catch {}
+  try { const c = {}; for (let k = 0; k < tests.length; k += 10) { const ids = tests.slice(k, k + 10).map(t => t.id); (await getDocs(query(bcol("subs"), where("wid", "in", ids)))).docs.forEach(d => { const s = d.data(); (c[s.wid] = c[s.wid] || new Set()).add(s.sid); }); } tests.forEach(t => { t.n = c[t.id] ? c[t.id].size : 0; }); } catch (e) { console.error("tests count failed", e); window.__asErr = "Could not load handed-in counts."; }
 }
 function testList() {
   const now = Date.now(), st = t => { const T = t.t || {}; return T.from && now < T.from ? "Opens " + new Date(T.from).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : T.to && now > T.to ? "Closed" : "Open now"; };
-  return '<h4 style="margin:22px 0 10px;color:#0c2a5e">Your tests (' + tests.length + ')</h4>' + (tests.length ? tests.map(x => `<div class="esu-row"><span><b>${esc(x.title)}</b> <small>${x.html ? "HTML" : "Typed"} · ${x.lv ? "ESU levels " + esc(x.lv.join(", ")) : esc(x.cls)} · ${(x.t && x.t.min) || 30} min · ${(x.t && x.t.att) || 1} attempt(s) · ${st(x)} · ${x.n} handed in · ${x.released ? "marks released" : "marks hidden"}</small></span><button class="ghost small" type="button" data-as="del" data-id="${esc(x.id)}">Delete</button></div>`).join("") : "<p>No tests yet. They appear here as soon as you create one.</p>");
+  return '<h4 style="margin:22px 0 10px;color:#0c2a5e">Your tests (' + tests.length + ')</h4>' + (window.__asErr ? '<p style="color:#9A2F1A;margin:0 0 8px">' + window.__asErr + ' Counts may be missing.</p>' : '') + (tests.length ? tests.map(x => `<div class="esu-row"><span><b>${esc(x.title)}</b> <small>${x.html ? "HTML" : "Typed"} · ${x.lv ? "ESU levels " + esc(x.lv.join(", ")) : esc(x.cls)} · ${(x.t && x.t.min) || 30} min · ${(x.t && x.t.att) || 1} attempt(s) · ${st(x)} · ${x.n} handed in · ${x.released ? "marks released" : "marks hidden"}</small></span><button class="ghost small" type="button" data-as="del" data-id="${esc(x.id)}">Delete</button></div>`).join("") : "<p>No tests yet. They appear here as soon as you create one.</p>");
 }
 function body() {
   const back = '<button class="ghost small" type="button" data-as="home" style="margin-bottom:8px">← Back</button>';

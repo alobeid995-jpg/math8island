@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207t";
-import { playerOf, catalog } from "./islandmap.js?v=1207t";
-import { SCR, layer, rt } from "./screenpen.js?v=1207t";
-import { logEv } from "./presence.js?v=1207t";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207t";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207u";
+import { playerOf, catalog } from "./islandmap.js?v=1207u";
+import { SCR, layer, rt } from "./screenpen.js?v=1207u";
+import { logEv } from "./presence.js?v=1207u";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207u";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -289,10 +289,10 @@ function openUp(w) {
     const left = () => t0 + mins * 60000 - Date.now(), paint = () => { const r = Math.max(0, left()); bar.textContent = `⏱ ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`; bar.style.background = r < 120000 ? "#b3261e" : "rgba(15,23,42,.9)"; };
     const off = () => { clearInterval(tm); document.removeEventListener("visibilitychange", onVis); document.removeEventListener("fullscreenchange", onFs); window.removeEventListener("blur", onBlur); ["copy", "cut", "paste", "contextmenu"].forEach(t => document.removeEventListener(t, bl, true)); document.removeEventListener("keyup", onShot, true); try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} };
     const finish = async reason => {
-      if (fin) return; fin = true; const r = got ? got.r : 0, wr = got ? got.w : 0, m = got ? got.m : [];
+      if (fin) return; fin = true; let saveErr = null; const r = got ? got.r : 0, wr = got ? got.w : 0, m = got ? got.m : [];
       const tn = ((mine.get(w.id) || {}).tn || (mine.has(w.id) ? 1 : 0)) + 1, sub = { wid: w.id, sid: P.sid, name: (me && me.name) || "", cls: (me && me.cls) || "", answers: ["@@test " + JSON.stringify({ w: log.length, l: log.slice(0, 25), s: Math.min(Math.round((Date.now() - t0) / 1000), mins * 60), r: reason })], hr: { r, w: wr }, at: Date.now(), tn };
-      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid + (tn > 1 ? "_" + tn : "")), sub); mine.set(w.id, sub); } catch {}
-      await save(r, wr, m); off(); removeEventListener("message", onT); closeGame(); toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in.");
+      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid + (tn > 1 ? "_" + tn : "")), sub); mine.set(w.id, sub); } catch (e) { saveErr = e; console.error("test save failed", e); }
+      await save(r, wr, m); off(); removeEventListener("message", onT); closeGame(); toast(saveErr ? "Your test could not be saved. Tell your teacher now." : reason === "hand" ? "Handed in. Well done!" : "Your test was handed in.");
     };
     const warn = k => { if (fin || Date.now() - lastW < 1200) return; lastW = Date.now(); log.push({ t: Math.round((Date.now() - t0) / 1000), k }); tellTeacher(w, k, log.length, 0); toast(`Warning ${log.length}. Your teacher can see this.`); try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
     const onVis = () => { if (document.hidden) warn("tab"); }, onFs = () => { if (document.fullscreenElement) { inFs2 = true; fsT2 = Date.now(); return; } if (inFs2 && Date.now() - fsT2 > 1500) warn("fs"); }, onBlur = () => setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400);
