@@ -297,7 +297,7 @@
     }
     var act = function (k, title, sub) { return '<button type="button" class="nd-act" data-ndt="' + k + '"><b>' + esc(title) + "</b><span>" + esc(sub) + "</span></button>"; };
     h += '<div class="nd-cols"><div class="nd-main">';
-    h += '<section class="nd-box"><span class="nd-kick">' + (live ? (live.now ? "Now teaching · " + esc(nowCls) + " · " + live.left + " min left" : "Next · " + esc(nowCls) + " in " + live.startsIn + " min") : "Quick start · " + esc(nowCls)) + "</span><h2>What do you need for " + esc(nowCls) + "?</h2><div class=\"nd-acts\">"
+    h += '<section class="nd-box"><span class="nd-kick">' + (live ? (live.now ? "Now teaching · " + esc(nowCls) + " · " + live.left + " min left" : "Next · " + esc(nowCls) + " in " + live.startsIn + " min") : "Quick start" + (nowCls ? " · " + esc(nowCls) : "")) + "</span><h2>What do you need for " + esc(nowCls) + "?</h2><div class=\"nd-acts\">"
       + act("att", "Attendance", "Mark who is here") + act("wbc", "Notebook classwork", "Done · working · not done") + act("lw", "Live worksheets", "Start one for the class") + act("wh", "Watch & help", "See a student's screen") + act("ml", "My lessons", "Open the slides") + act("mat", "My material", "Lessons and links for students") + act("cls", "Give XP", "Open " + nowCls) + "</div></section>";
     if (I2 && I2.clsRows && !I2.clsRows.length) h += '<section class="nd-box"><h2>No classes yet</h2><button type="button" class="nd-todo" data-ndaddcls><span><b>+ Add your first class</b><span>Its students come in by themselves</span></span></button></section>';
     if (I2 && I2.clsRows) {
