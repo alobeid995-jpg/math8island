@@ -1278,6 +1278,7 @@ body.wk-noscroll{overflow:hidden}
 .wrap { display: flex; flex-direction: column; gap: 16px; } .wrap > * { order: 9; } .wrap > .topbar { order: 0; }
 #app { display: contents; } #app > * { order: 4; } #app > .bknote { order: 1; margin: 0; } #app > section.card:first-of-type, #app > .empty { order: 2; }
 #work { order: 3; margin: 0 !important; } #work:empty { display: none; }
+#app > .sj-new, #app > .sj-box { order: 3 !important; } #work { order: 4 !important; }
 #app > section.card:first-of-type { position: relative; overflow: hidden; }
 #app > section.card:first-of-type > * { position: relative; z-index: 1; }
 #app > section.card:first-of-type::after { content: ""; position: absolute; width: 104px; height: 104px; right: -40px; top: -40px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--edge); z-index: 0; pointer-events: none; }
@@ -1299,7 +1300,7 @@ body.wk-noscroll{overflow:hidden}
 .topbar .mk { background: url(logo.svg) center/cover no-repeat !important; border: 0 !important; box-shadow: none !important; border-radius: 22% !important; } .topbar .mk::before { content: none !important; }
 
 </style>
-<link rel="stylesheet" href="island.css?v=1207r"><style>
+<link rel="stylesheet" href="island.css?v=1207s"><style>
 .sig{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;margin:0;border:0;background:none;color:inherit;opacity:.32;cursor:default;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .sig:hover,.sig:focus-visible{opacity:.8}
 .sig svg{width:24px;height:24px}
@@ -1309,15 +1310,15 @@ body.wk-noscroll{overflow:hidden}
 .sig-card b{display:block;font-weight:400;font-size:15px;letter-spacing:.02em}.sig-card span{display:block;font-size:15px;direction:rtl;opacity:.7}
 @keyframes sigin{from{opacity:0;transform:translate(-50%,8px)}}
 @media (prefers-reduced-motion:reduce){.sig-card{animation:none}}
-</style><link rel="stylesheet" href="shopplus.css?v=1207r"></head><body>
+</style><link rel="stylesheet" href="shopplus.css?v=1207s"></head><body>
 <div class="wrap">
   <div class="topbar"><div><span class="mk" aria-hidden="true"></span><div><div class="eyebrow">Student Island</div><h1>My XP</h1></div></div><button class="ghost small" id="outBtn" type="button">Log out</button></div>
   <div id="work"></div>
   <div id="app"></div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="hats.js?v=1207r"></script>
-<script src="student-core.js?v=1207r"></script>
+<script src="hats.js?v=1207s"></script>
+<script src="student-core.js?v=1207s"></script>
 
 
 <script>
@@ -1339,7 +1340,7 @@ body.wk-noscroll{overflow:hidden}
 })();
 </script>
 
-<script src="shopplus.js?v=1207r"></script>
-<script src="stunew.js?v=1207r"></script>
-<script type="module" src="student.js?v=1207r"></script>
+<script src="shopplus.js?v=1207s"></script>
+<script src="stunew.js?v=1207s"></script>
+<script type="module" src="student.js?v=1207s"></script>
 </body></html>
