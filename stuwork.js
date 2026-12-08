@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207f";
-import { playerOf, catalog } from "./islandmap.js?v=1207f";
-import { SCR, layer, rt } from "./screenpen.js?v=1207f";
-import { logEv } from "./presence.js?v=1207f";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207f";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207g";
+import { playerOf, catalog } from "./islandmap.js?v=1207g";
+import { SCR, layer, rt } from "./screenpen.js?v=1207g";
+import { logEv } from "./presence.js?v=1207g";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207g";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -95,7 +95,7 @@ function draw() {
 /* ---------- Test mode: full screen, timer, shuffled questions, warnings when the student leaves the page ---------- */
 const hashSeed = str => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
 const shuf = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-let testOff = null;
+let testOff = null, activeTest = "";
 const tellTeacher = (w, k, n, max) => { try { setDoc(doc(fs, ...base, "liveplayers", "tst_" + P.sid), { sess: "tst", sid: P.sid, name: String((me && me.name) || "").slice(0, 80), cls: String((me && me.cls) || ""), joined: Date.now(), ans: { wid: w.id, t: String(w.title || "").slice(0, 60), k, n, max, at: Date.now() } }).catch(() => {}); } catch {} };   // the teacher's screen pops this up at once
 const winOf = x => { const T = x && x.test; if (!T || !T.on) return 0; const n = Date.now(); return T.from && n < T.from ? 1 : T.to && n > T.to ? 2 : 0; };   // 1 = not open yet, 2 = closed
 function drawTest(box, w) {
@@ -111,12 +111,13 @@ function drawTest(box, w) {
     $("tStart").onclick = () => { if (winOf(w)) { toast("This test is not open now."); return; } st = { start: Date.now(), log: [], ans: {}, seen: Date.now() }; save(); goFs(); run(); };
     return;
   }
-  run(true);
+  run(activeTest !== w.id);
   function run(resume) {
+    activeTest = w.id; let inFs = !!document.fullscreenElement, fsT = Date.now();
     const rnd = hashSeed(w.id + "|" + P.sid), order = shuf(qs.map((_, i) => i), rnd), optOrd = qs.map(q => q.type === "mc" ? shuf(q.opts || [], hashSeed(w.id + "|" + P.sid + "|" + (q.q || ""))) : null);
     let done = false, busy = false, lastW = 0, ov = null;
     const secsUsed = () => Math.round((Date.now() - st.start) / 1000), left = () => st.start + mins * 60000 - Date.now();
-    const cleanup = () => { clearInterval(tm); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", onBlur); document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("keyup", onShot, true); document.removeEventListener("copy", block, true); document.removeEventListener("cut", block, true); document.removeEventListener("paste", block, true); document.removeEventListener("contextmenu", block, true); document.removeEventListener("selectstart", block, true); document.removeEventListener("keydown", onKey, true); testOff = null; if (ov) ov.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} document.body.classList.remove("wk-noscroll"); };
+    const cleanup = () => { clearInterval(tm); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", onBlur); document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("keyup", onShot, true); document.removeEventListener("copy", block, true); document.removeEventListener("cut", block, true); document.removeEventListener("paste", block, true); document.removeEventListener("contextmenu", block, true); document.removeEventListener("selectstart", block, true); document.removeEventListener("keydown", onKey, true); testOff = null; activeTest = ""; if (ov) ov.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} document.body.classList.remove("wk-noscroll"); };
     testOff = cleanup;
     const answersOf = () => qs.map((q, i) => String(st.ans[i] ?? "").trim());
     async function finish(reason) {
@@ -139,7 +140,7 @@ function drawTest(box, w) {
       document.body.appendChild(ov); $("tBack").onclick = () => { ov.remove(); ov = null; goFs(); };
     }
     const onVis = () => { if (document.hidden) warn("tab"); }, onBlur = () => { if (!busy) setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400); };
-    const onFs = () => { if (fsOk && !document.fullscreenElement && !busy) warn("fs"); };
+    const onFs = () => { if (document.fullscreenElement) { inFs = true; fsT = Date.now(); return; } if (inFs && Date.now() - fsT > 1500 && !busy) warn("fs"); };
     const block = e => { e.preventDefault(); if (e.type === "selectstart") return; warn(e.type === "paste" ? "paste" : e.type === "contextmenu" ? "menu" : "copy"); };
     const onShot = e => { if ((e.key || "") === "PrintScreen" || (e.key || "").toLowerCase() === "s" && e.shiftKey && e.metaKey) { try { navigator.clipboard.writeText(""); } catch {} warn("shot"); } };
     const onKey = e => { const k = (e.key || "").toLowerCase(); if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "p", "s", "u", "a"].includes(k)) e.preventDefault(); };
@@ -170,7 +171,7 @@ function drawTest(box, w) {
   }
 }
 function drawSheet(box, w) {
-  if (w.test && w.test.on) { if (testOff) testOff(); return drawTest(box, w); }
+  if (w.test && w.test.on) { if (activeTest === w.id && $("wkForm")) return; if (testOff) testOff(); return drawTest(box, w); }
   box.innerHTML = `<section class="card wk-do"><h3>${esc(w.title)}</h3>
     <form id="wkForm">${(w.questions || []).map((q, i) => `<div class="wk-item"><p><b>${i + 1}.</b> ${esc(q.q).replace(/\n/g, "<br>")}</p>${q.type === "mc"
       ? `<div class="wk-mc">${q.opts.map(o => `<label><input type="radio" name="q${i}" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div>`
@@ -280,7 +281,7 @@ function openUp(w) {
   };
   const T = w.test && w.test.on ? w.test : null;
   if (T) {   // an HTML test: full screen, timer, warnings, copy blocked; the mark stays hidden until the teacher releases it
-    const mins = Math.max(1, +T.min || 30), maxW = Math.max(0, +T.warn >= 0 ? +T.warn : 3), t0 = Date.now(), log = []; let fin = false, lastW = 0, got = null;
+    const mins = Math.max(1, +T.min || 30), maxW = Math.max(0, +T.warn >= 0 ? +T.warn : 3), t0 = Date.now(), log = []; let fin = false, lastW = 0, got = null, inFs2 = false, fsT2 = 0;
     if (!confirm(`This is a TEST. ${mins} minutes. Stay in full screen. If you leave the page, change tab, copy or take a screenshot you get a warning (${maxW} allowed), then the test is handed in. Your mark is shown later by your teacher. Start now?`)) { ov.remove(); document.body.classList.remove("wk-noscroll"); return; }
     try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {}
     const bar = document.createElement("div"); bar.style.cssText = "position:absolute;top:8px;left:12px;z-index:6;background:rgba(15,23,42,.9);color:#fff;border-radius:999px;padding:8px 16px;font:800 18px system-ui;font-variant-numeric:tabular-nums"; ov.appendChild(bar);
@@ -293,7 +294,7 @@ function openUp(w) {
       await save(r, wr, m); off(); removeEventListener("message", onT); closeGame(); toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in.");
     };
     const warn = k => { if (fin || Date.now() - lastW < 1200) return; lastW = Date.now(); log.push({ t: Math.round((Date.now() - t0) / 1000), k }); tellTeacher(w, k, log.length, maxW); if (log.length > maxW) return finish("locked"); toast(`Warning ${log.length} of ${maxW}. Your teacher can see this.`); try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
-    const onVis = () => { if (document.hidden) warn("tab"); }, onFs = () => { if (!document.fullscreenElement) warn("fs"); }, onBlur = () => setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400);
+    const onVis = () => { if (document.hidden) warn("tab"); }, onFs = () => { if (document.fullscreenElement) { inFs2 = true; fsT2 = Date.now(); return; } if (inFs2 && Date.now() - fsT2 > 1500) warn("fs"); }, onBlur = () => setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400);
     const bl = e => { e.preventDefault(); warn(e.type === "paste" ? "paste" : e.type === "contextmenu" ? "menu" : "copy"); }, onShot = e => { if ((e.key || "") === "PrintScreen") { try { navigator.clipboard.writeText(""); } catch {} warn("shot"); } };
     document.addEventListener("visibilitychange", onVis); document.addEventListener("fullscreenchange", onFs); window.addEventListener("blur", onBlur); ["copy", "cut", "paste", "contextmenu"].forEach(t => document.addEventListener(t, bl, true)); document.addEventListener("keyup", onShot, true);
     const tm = setInterval(() => { paint(); if (left() <= 0) finish("time"); }, 1000); paint();
