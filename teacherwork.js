@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1207k";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207k";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207k";
-import { autoMail, sendTo } from "./mailer.js?v=1207k";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207k";
+import { askLevels } from "./levels.js?v=1207l";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207l";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207l";
+import { autoMail, sendTo } from "./mailer.js?v=1207l";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207l";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -86,7 +86,7 @@ function render() {
     const d = draft;
     b.innerHTML = `<h3>${d.nt ? "New test" : d.graded ? "New graded worksheet" : "New worksheet"}</h3>${d.graded ? `<p class="rep-note">Marked: each question needs its correct answer. The mark = right answers out of all questions.</p>` : ""}
       <label class="wk-f">Title<input id="wkTitle" maxlength="80" value="${esc(d.title)}" placeholder="e.g. Simultaneous equations · practice 1"></label>
-      ${d.nt ? `<div class="wk-f" style="border:2px solid var(--line,#cdd5e3);border-radius:12px;padding:10px 12px"><b>${d.nt.esu ? "ESU levels " + (d.nt.lv.length ? d.nt.lv.join(", ") : "none") : "Classes " + d.classes.join(", ")}</b><br><small>${d.tMin} minutes · ${d.tWarn} warning${d.tWarn === 1 ? "" : "s"} · ${d.nt.att} attempt${d.nt.att === 1 ? "" : "s"}${d.tOne ? " · one question per screen" : ""}${d.tHold !== false ? " · marks hidden until you release them" : ""}${d.tFrom ? " · opens " + d.tFrom.replace("T", " ") : ""}${d.tTo ? " · closes " + d.tTo.replace("T", " ") : ""}</small></div>` : `      <div class="wk-f">Send to <div class="wk-cls">${CLASSES.map(c => `<label><input type="checkbox" data-wkcls="${esc(c)}" ${d.classes.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}
+      ${d.nt ? `<div class="wk-f" style="border:2px solid var(--line,#cdd5e3);border-radius:12px;padding:10px 12px"><b>${d.nt.esu ? "ESU levels " + (d.nt.lv.length ? d.nt.lv.join(", ") : "none") : "Classes " + d.classes.join(", ")}</b><br><small>${d.tMin} minutes · ${d.nt.att} attempt${d.nt.att === 1 ? "" : "s"}${d.tOne ? " · one question per screen" : ""}${d.tHold !== false ? " · marks hidden until you release them" : ""}${d.tFrom ? " · opens " + d.tFrom.replace("T", " ") : ""}${d.tTo ? " · closes " + d.tTo.replace("T", " ") : ""}</small></div>` : `      <div class="wk-f">Send to <div class="wk-cls">${CLASSES.map(c => `<label><input type="checkbox" data-wkcls="${esc(c)}" ${d.classes.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}
         <button class="ghost small" type="button" data-wk="allcls">All my classes</button></div></div>`}
       <ol class="wk-qs">${d.questions.map((q, i) => `<li>
         <textarea data-wkq="${i}" data-k="q" rows="2" maxlength="600" placeholder="Question ${i + 1}">${esc(q.q)}</textarea>
@@ -347,7 +347,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207k"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207l"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1207k";
-import { openNewTest } from "./newtest.js?v=1207k";
-import { openLive } from "./live.js?v=1207k";
-import { getDocs, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207k";
+import { openWork, markOf } from "./teacherwork.js?v=1207l";
+import { openNewTest } from "./newtest.js?v=1207l";
+import { openLive } from "./live.js?v=1207l";
+import { getDocs, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207l";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 

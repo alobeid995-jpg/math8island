@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207k";
-import { playerOf, catalog } from "./islandmap.js?v=1207k";
-import { SCR, layer, rt } from "./screenpen.js?v=1207k";
-import { logEv } from "./presence.js?v=1207k";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207k";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207l";
+import { playerOf, catalog } from "./islandmap.js?v=1207l";
+import { SCR, layer, rt } from "./screenpen.js?v=1207l";
+import { logEv } from "./presence.js?v=1207l";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207l";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -106,7 +106,7 @@ function drawTest(box, w) {
   if (!st) {
     box.innerHTML = `<section class="card wk-do"><h3>${esc(w.title)} · TEST</h3>
       <p><b>${qs.length} questions · ${mins} minutes.</b> Read the rules before you start:</p>
-      <ul style="line-height:1.7;padding-left:20px"><li>The test opens in <b>full screen</b>. Stay in it until you hand in.</li><li>If you leave the page, change the tab or leave full screen, you get a <b>warning</b>. Your teacher can see every warning.</li><li>After <b>${maxW} warning${maxW === 1 ? "" : "s"}</b> your test is handed in by itself.</li><li>The timer keeps running. When it reaches zero your test is handed in by itself.</li><li>You cannot copy or paste. You can hand in only once.</li>${fsOk ? "" : "<li><b>This device cannot use full screen. Please use a laptop or computer if your teacher asks.</b></li>"}</ul>
+      <ul style="line-height:1.7;padding-left:20px"><li>The test opens in <b>full screen</b>. Stay in it until you hand in.</li><li>If you leave the page, change the tab or leave full screen, you get a <b>warning</b>. Your teacher can see every warning.</li><li>Every warning is saved for your teacher. You can hand in only when <b>all questions are answered</b>.</li><li>The timer keeps running. When it reaches zero your test is handed in by itself.</li><li>You cannot copy or paste. You can hand in only once.</li>${fsOk ? "" : "<li><b>This device cannot use full screen. Please use a laptop or computer if your teacher asks.</b></li>"}</ul>
       <div class="sbtns"><button class="primary" type="button" id="tStart">Start the test</button><button class="ghost" type="button" data-wkact="back">Back</button></div></section>`;
     $("tStart").onclick = () => { if (winOf(w)) { toast("This test is not open now."); return; } st = { start: Date.now(), log: [], ans: {}, seen: Date.now() }; save(); goFs(); run(); };
     return;
@@ -129,14 +129,13 @@ function drawTest(box, w) {
     }
     function warn(kind) {
       if (done || busy || Date.now() - lastW < 1200) return; lastW = Date.now();
-      st.log.push({ t: secsUsed(), k: kind }); save(); tellTeacher(w, kind, st.log.length, maxW);
-      if (st.log.length > maxW) return finish("locked");
+      st.log.push({ t: secsUsed(), k: kind }); save(); tellTeacher(w, kind, st.log.length, 0);
       showWarn(kind);
     }
     function showWarn(kind) {
       if (ov) ov.remove();
       ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(150,20,10,.96);color:#fff;display:grid;place-items:center;text-align:center;padding:24px";
-      ov.innerHTML = `<div style="max-width:420px"><div style="font-size:54px">⚠️</div><h2 style="margin:6px 0">Warning ${st.log.length} of ${maxW}</h2><p style="font-size:18px">${kind === "reload" ? "You reloaded the page." : "You left the test screen."} Your teacher can see this. ${st.log.length === maxW ? "<b>One more and your test is handed in.</b>" : ""}</p><button type="button" id="tBack" style="font:inherit;font-weight:800;padding:12px 22px;border-radius:12px;border:0;cursor:pointer">Back to the test</button></div>`;
+      ov.innerHTML = `<div style="max-width:420px"><div style="font-size:54px">⚠️</div><h2 style="margin:6px 0">Warning ${st.log.length}</h2><p style="font-size:18px">${kind === "reload" ? "You reloaded the page." : "You left the test screen."} Your teacher can see this.</p><button type="button" id="tBack" style="font:inherit;font-weight:800;padding:12px 22px;border-radius:12px;border:0;cursor:pointer">Back to the test</button></div>`;
       document.body.appendChild(ov); $("tBack").onclick = () => { ov.remove(); ov = null; goFs(); };
     }
     const onVis = () => { if (document.hidden) warn("tab"); }, onBlur = () => { if (!busy) setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400); };
@@ -155,7 +154,7 @@ function drawTest(box, w) {
     if (T.one) {   // one question per screen, no going back
       const items = [...box.querySelectorAll(".wk-item")], last = items.length - 1; st.pos = Math.min(last, st.pos || 0);
       const showQ = () => { items.forEach((el, i) => { el.style.display = i === st.pos ? "" : "none"; }); $("tNext").style.display = st.pos < last ? "" : "none"; $("wkSend").style.display = st.pos < last ? "none" : ""; const pr = $("tProg"); if (pr) pr.textContent = `Question ${st.pos + 1} of ${items.length}`; save(); };
-      $("tNext").onclick = () => { st.pos++; showQ(); }; showQ();
+      $("tNext").onclick = () => { if (!String(st.ans[order[st.pos]] ?? "").trim()) { toast("Answer this question first."); return; } st.pos++; showQ(); }; showQ();
     }
     const clock = $("tClock"), paint = () => { const r = Math.max(0, left()), m = Math.floor(r / 60000), sec = Math.floor(r / 1000) % 60; clock.textContent = `${m}:${String(sec).padStart(2, "0")}`; clock.style.color = r < 120000 ? "#b3261e" : ""; };
     const tm = setInterval(() => { paint(); if (left() <= 0) finish("time"); }, 1000); paint();
@@ -164,7 +163,8 @@ function drawTest(box, w) {
     $("wkForm").onsubmit = async e => {
       e.preventDefault(); busy = true;
       const empty = answersOf().filter(a => !a).length;
-      const ok = confirm(empty ? `${empty} question${empty === 1 ? " is" : "s are"} still empty. Hand in anyway?` : "Hand in now? You cannot change your answers after this.");
+      if (empty) { busy = false; toast(`Answer all the questions first. ${empty} still empty.`); return; }
+      const ok = confirm("Hand in now? You cannot change your answers after this.");
       busy = false; lastW = Date.now(); if (ok) finish("hand"); else goFs();
     };
     if (resume) { warn("reload"); }
@@ -283,7 +283,7 @@ function openUp(w) {
   if (T) {   // an HTML test: full screen, timer, warnings, copy blocked; the mark stays hidden until the teacher releases it
     { const o = mine.get(w.id); if (o && (o.tn || 1) >= (T.att || 1)) { toast("You have used all your attempts."); ov.remove(); document.body.classList.remove("wk-noscroll"); return; } }
     const mins = Math.max(1, +T.min || 30), maxW = Math.max(0, +T.warn >= 0 ? +T.warn : 3), t0 = Date.now(), log = []; let fin = false, lastW = 0, got = null, inFs2 = false, fsT2 = 0;
-    if (!confirm(`This is a TEST. ${mins} minutes. Stay in full screen. If you leave the page, change tab, copy or take a screenshot you get a warning (${maxW} allowed), then the test is handed in. Your mark is shown later by your teacher. Start now?`)) { ov.remove(); document.body.classList.remove("wk-noscroll"); return; }
+    if (!confirm(`This is a TEST. ${mins} minutes. Stay in full screen. If you leave the page, change tab, copy or take a screenshot you get a warning that your teacher can see. Your mark is shown later by your teacher. Start now?`)) { ov.remove(); document.body.classList.remove("wk-noscroll"); return; }
     try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {}
     const bar = document.createElement("div"); bar.style.cssText = "position:absolute;top:8px;left:12px;z-index:6;background:rgba(15,23,42,.9);color:#fff;border-radius:999px;padding:8px 16px;font:800 18px system-ui;font-variant-numeric:tabular-nums"; ov.appendChild(bar);
     const left = () => t0 + mins * 60000 - Date.now(), paint = () => { const r = Math.max(0, left()); bar.textContent = `⏱ ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`; bar.style.background = r < 120000 ? "#b3261e" : "rgba(15,23,42,.9)"; };
@@ -294,7 +294,7 @@ function openUp(w) {
       try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid + (tn > 1 ? "_" + tn : "")), sub); mine.set(w.id, sub); } catch {}
       await save(r, wr, m); off(); removeEventListener("message", onT); closeGame(); toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in.");
     };
-    const warn = k => { if (fin || Date.now() - lastW < 1200) return; lastW = Date.now(); log.push({ t: Math.round((Date.now() - t0) / 1000), k }); tellTeacher(w, k, log.length, maxW); if (log.length > maxW) return finish("locked"); toast(`Warning ${log.length} of ${maxW}. Your teacher can see this.`); try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
+    const warn = k => { if (fin || Date.now() - lastW < 1200) return; lastW = Date.now(); log.push({ t: Math.round((Date.now() - t0) / 1000), k }); tellTeacher(w, k, log.length, 0); toast(`Warning ${log.length}. Your teacher can see this.`); try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
     const onVis = () => { if (document.hidden) warn("tab"); }, onFs = () => { if (document.fullscreenElement) { inFs2 = true; fsT2 = Date.now(); return; } if (inFs2 && Date.now() - fsT2 > 1500) warn("fs"); }, onBlur = () => setTimeout(() => { if (!document.hasFocus() && !document.hidden) warn("blur"); }, 400);
     const bl = e => { e.preventDefault(); warn(e.type === "paste" ? "paste" : e.type === "contextmenu" ? "menu" : "copy"); }, onShot = e => { if ((e.key || "") === "PrintScreen") { try { navigator.clipboard.writeText(""); } catch {} warn("shot"); } };
     document.addEventListener("visibilitychange", onVis); document.addEventListener("fullscreenchange", onFs); window.addEventListener("blur", onBlur); ["copy", "cut", "paste", "contextmenu"].forEach(t => document.addEventListener(t, bl, true)); document.addEventListener("keyup", onShot, true);

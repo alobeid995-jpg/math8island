@@ -1,6 +1,6 @@
 /* New test: one page with every setting, for the three kinds of test (typed, HTML file, Excel/CSV file). Only reached from Assessment > Tests. */
-import { startManual } from "./teacherwork.js?v=1207k";
-import { uploadHtmlTest } from "./liveteacher.js?v=1207k";
+import { startManual } from "./teacherwork.js?v=1207l";
+import { uploadHtmlTest } from "./liveteacher.js?v=1207l";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KINDS = { manual: ["✍️", "Typed test", "You type the questions on the next screen."], html: ["📄", "HTML test", "Your own interactive test file."], excel: ["📊", "Excel / CSV test", "One row per question, from a file."] };
@@ -19,7 +19,7 @@ function body() {
     <div class="nt-seg"><button type="button" class="${aud === "main" ? "on" : ""}" data-nt="aud" data-v="main">Main stream</button><button type="button" class="${aud === "esu" ? "on" : ""}" data-nt="aud" data-v="esu"${hasEsu ? "" : " disabled title=\"No ESU students yet\""}>ESU</button></div>
     <p class="nt-hint">${aud === "esu" ? "Choose the levels that will see this test." : "Choose the classes that will see this test."}</p>${grp}</section>
   <section class="nt-sec"><h4>When</h4><div class="nt-row"><label>Opens<input id="ntFrom" type="datetime-local" value="${esc(keep.from || "")}"></label><label>Closes<input id="ntTo" type="datetime-local" value="${esc(keep.to || "")}"></label></div><p class="nt-hint">Leave empty for no time window. Students can start only between these two times.</p></section>
-  <section class="nt-sec"><h4>Rules</h4><div class="nt-row"><label>Minutes<input id="ntMin" type="number" min="1" max="180" value="${esc(keep.min || 30)}"></label><label>Warnings allowed<input id="ntWarn" type="number" min="0" max="20" value="${esc(keep.warn == null ? 3 : keep.warn)}"></label><label>Attempts<input id="ntAtt" type="number" min="1" max="5" value="${esc(keep.att || 1)}"></label></div>
+  <section class="nt-sec"><h4>Rules</h4><p class="nt-hint" style="margin-top:0">Warnings (leaving the page, copying, screenshot key) are only recorded and sent to you. The student is never kicked out, and cannot hand in until every question is answered.</p><div class="nt-row"><label>Minutes<input id="ntMin" type="number" min="1" max="180" value="${esc(keep.min || 30)}"></label><label>Attempts<input id="ntAtt" type="number" min="1" max="5" value="${esc(keep.att || 1)}"></label></div>
     ${kind === "html" ? "" : `<label class="nt-chk"><input type="checkbox" id="ntOne" ${keep.one ? "checked" : ""}> One question per screen, no going back</label>`}
     <label class="nt-chk"><input type="checkbox" id="ntHold" ${keep.hold === false ? "" : "checked"}> Hide marks until I release them</label></section>
   <section class="nt-sec"><h4>${file ? "The test" : "Title"}</h4><label class="nt-full">Title <small>${file ? "(empty = the title inside the file)" : ""}</small><input id="ntTitle" maxlength="80" value="${esc(keep.title || "")}" placeholder="e.g. Unit 4 test"></label>
@@ -66,7 +66,7 @@ function ui() {
     if (esu && !cls.length) return fail("No ESU students found.");
     const from = keep.from ? new Date(keep.from).getTime() : 0, to = keep.to ? new Date(keep.to).getTime() : 0;
     if (from && to && to <= from) return fail("The test must close after it opens.");
-    const cfg = { esu, classes: cls, lv: esu ? lv : [], title: keep.title.trim(), min: Math.max(1, Math.min(180, +keep.min || 30)), warn: Math.max(0, Math.min(20, +keep.warn || 0)), att: Math.max(1, Math.min(5, +keep.att || 1)), one: !!keep.one, hold: keep.hold !== false, from: keep.from, to: keep.to };
+    const cfg = { esu, classes: cls, lv: esu ? lv : [], title: keep.title.trim(), min: Math.max(1, Math.min(180, +keep.min || 30)), warn: 99, att: Math.max(1, Math.min(5, +keep.att || 1)), one: !!keep.one, hold: keep.hold !== false, from: keep.from, to: keep.to };
     const f = (document.getElementById("ntFile") || {}).files;
     if (kind !== "manual" && !(f && f[0])) return fail(kind === "html" ? "Choose the HTML file." : "Choose the Excel or CSV file.");
     if (kind === "manual") { modal.hidden = true; return startManual(cfg, null); }
