@@ -173,7 +173,8 @@
     /* phone and the app */
     "@media (max-width:900px){html.nd .wrap{margin-left:0!important;padding:76px 14px 40px!important}",
     "#ndNav{transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.3)}html.nd-menu #ndNav{transform:none}",
-    "#ndNav{gap:6px;padding:12px 12px 24px}#ndNav button{padding:8px 10px}#ndNav .nd-sub button{padding:6px 10px}#ndNav .nd-me{margin-top:8px;padding:10px}",
+    "#ndNav{gap:6px;padding:72px 12px 24px}#ndNav button{padding:8px 10px}#ndNav .nd-sub button{padding:6px 10px}#ndNav .nd-me{margin-top:8px;padding:10px}",
+    ".nd-head h1{font-size:26px;overflow-wrap:anywhere}",
     "#ndTop{display:flex;position:fixed;left:0;right:0;top:0;z-index:9;height:60px;align-items:center;gap:12px;padding:0 14px;background:#0c2a5e;color:#fff;font-family:var(--f-display);font-weight:700}",
     "#ndTop button{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}",
     "#ndShade{display:none}html.nd-menu #ndShade{display:block;position:fixed;inset:0;z-index:8;background:rgba(12,42,94,.45)}.nd-tide li.now{margin:0}}",
