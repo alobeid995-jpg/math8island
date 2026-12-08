@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1207m";
-import { openNewTest } from "./newtest.js?v=1207m";
-import { openLive } from "./live.js?v=1207m";
-import { getDocs, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207m";
+import { openWork, markOf } from "./teacherwork.js?v=1207n";
+import { openNewTest } from "./newtest.js?v=1207n";
+import { openLive } from "./live.js?v=1207n";
+import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207n";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 
@@ -28,12 +28,17 @@ export function startAlerts() {
 /* ---------- the Assessment window ---------- */
 async function loadTests() {
   const docs = (await getDocs(bcol("work"))).docs.map(d => ({ id: d.id, ...d.data() }));
-  tests = docs.filter(x => x.test && x.test.on && x.title).sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, html: x.kind === "htmlws", released: !!x.released, esu: !!x.esu, cls: (x.classes || []).join(", ") }));
+  tests = docs.filter(x => x.test && x.test.on && x.title).sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, html: x.kind === "htmlws", released: !!x.released, esu: !!x.esu, cls: (x.classes || []).join(", "), lv: Array.isArray(x.lv) ? x.lv : null, t: x.test, n: 0 }));
+  try { const subs = (await getDocs(bcol("subs"))).docs.map(d => d.data()), c = {}; subs.forEach(s => { (c[s.wid] = c[s.wid] || new Set()).add(s.sid); }); tests.forEach(t => { t.n = c[t.id] ? c[t.id].size : 0; }); } catch {}
+}
+function testList() {
+  const now = Date.now(), st = t => { const T = t.t || {}; return T.from && now < T.from ? "Opens " + new Date(T.from).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : T.to && now > T.to ? "Closed" : "Open now"; };
+  return '<h4 style="margin:22px 0 10px;color:#0c2a5e">Your tests (' + tests.length + ')</h4>' + (tests.length ? tests.map(x => `<div class="esu-row"><span><b>${esc(x.title)}</b> <small>${x.html ? "HTML" : "Typed"} · ${x.lv ? "ESU levels " + esc(x.lv.join(", ")) : esc(x.cls)} · ${(x.t && x.t.min) || 30} min · ${(x.t && x.t.att) || 1} attempt(s) · ${st(x)} · ${x.n} handed in · ${x.released ? "marks released" : "marks hidden"}</small></span><button class="ghost small" type="button" data-as="del" data-id="${esc(x.id)}">Delete</button></div>`).join("") : "<p>No tests yet. They appear here as soon as you create one.</p>");
 }
 function body() {
   const back = '<button class="ghost small" type="button" data-as="home" style="margin-bottom:8px">← Back</button>';
   if (view === "home") return '<p class="as-lead">Everything you give your students to be marked.</p><div class="as-grid"><button type="button" class="as-card" data-as="gw"><span class="as-ic">📝</span><b>Graded worksheets</b><small>Marked once or twice a quarter. Goes into Grades /10.</small></button><button type="button" class="as-card" data-as="tests"><span class="as-ic">⏱️</span><b>Tests</b><small>Timed, full screen, warnings. Marks stay hidden until you release them.</small></button><button type="button" class="as-card" data-as="quiz"><span class="as-ic">⚡</span><b>Quizzes</b><small>Live quiz in class with instant results.</small></button></div>';
-  if (view === "tests") return back + (msg ? '<p class="as-ok">' + esc(msg) + '</p>' : '') + '<p class="as-lead">Choose how you want to make the test. After that you set everything on one page: who, when, how long.</p><div class="as-grid"><button type="button" class="as-card" data-as="nt-manual"><span class="as-ic">✍️</span><b>Type it myself</b><small>Write the questions in the editor.</small></button><button type="button" class="as-card" data-as="nt-html"><span class="as-ic">📄</span><b>Upload an HTML test</b><small>Your own interactive test file.</small></button><button type="button" class="as-card" data-as="nt-excel"><span class="as-ic">📊</span><b>Excel / CSV file</b><small>One row per question.</small></button><button type="button" class="as-card as-soft" data-as="rel"><span class="as-ic">🔓</span><b>Release marks</b><small>Show or hide the marks after a test.</small></button><button type="button" class="as-card as-soft" data-as="watch"><span class="as-ic">👀</span><b>Watch &amp; help</b><small>See what students are doing right now.</small></button></div><p class="as-lead" style="margin-top:16px">In a test the student sees no mark until you release it. Any warning pops up on your screen at once.</p>';
+  if (view === "tests") return back + (msg ? '<p class="as-ok">' + esc(msg) + '</p>' : '') + '<p class="as-lead">Choose how you want to make the test. After that you set everything on one page: who, when, how long.</p><div class="as-grid"><button type="button" class="as-card" data-as="nt-manual"><span class="as-ic">✍️</span><b>Type it myself</b><small>Write the questions in the editor.</small></button><button type="button" class="as-card" data-as="nt-html"><span class="as-ic">📄</span><b>Upload an HTML test</b><small>Your own interactive test file.</small></button><button type="button" class="as-card" data-as="nt-excel"><span class="as-ic">📊</span><b>Excel / CSV file</b><small>One row per question.</small></button><button type="button" class="as-card as-soft" data-as="rel"><span class="as-ic">🔓</span><b>Release marks</b><small>Show or hide the marks after a test.</small></button><button type="button" class="as-card as-soft" data-as="watch"><span class="as-ic">👀</span><b>Watch &amp; help</b><small>See what students are doing right now.</small></button></div><p class="as-lead" style="margin-top:16px">In a test the student sees no mark until you release it. Any warning pops up on your screen at once.</p>' + testList();
   if (view === "rel") return back + '<p style="margin:0 0 8px">Release shows every handed-in student their mark. Hide takes it away. If more students hand in later, press Release again.</p>' + (tests.length ? tests.map(x => `<div class="esu-row"><span><b>${esc(x.title)}</b> <small>${x.html ? "HTML test" : "Test"}${x.esu ? " · ESU" : ""} · ${esc(x.cls)} · ${x.released ? "marks released" : "marks hidden"}</small></span><button class="${x.released ? "ghost" : "primary"} small" type="button" data-as="do" data-id="${esc(x.id)}" data-on="${x.released ? 0 : 1}">${x.released ? "Hide marks" : "Release marks"}</button></div>`).join("") : "<p>No tests yet.</p>");
   return "";
 }
@@ -47,7 +52,9 @@ function ui() {
     if (e.target === modal) { modal.hidden = true; return; }
     const b = e.target.closest("[data-as]"); if (!b) return; const a = b.dataset.as;
     if (a === "close") { modal.hidden = true; return; }
-    if (a === "home" || a === "tests") { view = a; msg = ""; return paint(); }
+    if (a === "tests") { view = a; msg = ""; paint(); try { await loadTests(); } catch {} return paint(); }
+    if (a === "home") { view = a; msg = ""; return paint(); }
+    if (a === "del") { const x = tests.find(t => t.id === b.dataset.id); if (!x || !confirm(`Delete "${x.title}"? Students will not see it any more and their answers are lost.`)) return; try { await deleteDoc(bdoc("work", x.id)); tests = tests.filter(t => t !== x); msg = "Deleted."; } catch (er) { msg = "Could not delete."; } return paint(); }
     if (a === "rel") { view = "rel"; msg = "Loading…"; paint(); try { await loadTests(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
     if (a === "do") {
       const x = tests.find(t => t.id === b.dataset.id), on = b.dataset.on === "1"; if (!x) return; b.disabled = true; msg = on ? "Releasing…" : "Hiding…"; modal.querySelector("#asMsg").textContent = msg;
@@ -62,6 +69,6 @@ function ui() {
     if (a === "gw") openWork("graded", false); else if (a.startsWith("nt-")) openNewTest(a.slice(3)); else if (a === "quiz") openLive(); else if (a === "watch" && window.__openWatch) window.__openWatch();
   });
 }
-export function openAssess(v, m) { ui(); view = v || "home"; msg = m || ""; paint(); modal.hidden = false; }
+export async function openAssess(v, m) { ui(); view = v || "home"; msg = m || ""; paint(); modal.hidden = false; if (view === "tests") { try { await loadTests(); } catch {} paint(); } }
 window.__openAssessTests = () => openAssess("tests");
 window.__ntDone = m => openAssess("tests", m);
