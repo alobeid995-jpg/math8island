@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1207n";
-import { openNewTest } from "./newtest.js?v=1207n";
-import { openLive } from "./live.js?v=1207n";
-import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207n";
+import { openWork, markOf } from "./teacherwork.js?v=1207o";
+import { openNewTest } from "./newtest.js?v=1207o";
+import { openLive } from "./live.js?v=1207o";
+import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1207o";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 
@@ -26,10 +26,13 @@ export function startAlerts() {
 }
 
 /* ---------- the Assessment window ---------- */
-async function loadTests() {
-  const docs = (await getDocs(bcol("work"))).docs.map(d => ({ id: d.id, ...d.data() }));
-  tests = docs.filter(x => x.test && x.test.on && x.title).sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, html: x.kind === "htmlws", released: !!x.released, esu: !!x.esu, cls: (x.classes || []).join(", "), lv: Array.isArray(x.lv) ? x.lv : null, t: x.test, n: 0 }));
-  try { const subs = (await getDocs(bcol("subs"))).docs.map(d => d.data()), c = {}; subs.forEach(s => { (c[s.wid] = c[s.wid] || new Set()).add(s.sid); }); tests.forEach(t => { t.n = c[t.id] ? c[t.id].size : 0; }); } catch {}
+let testsAt = 0;
+async function loadTests(force) {
+  if (!force && tests.length && Date.now() - testsAt < 30000) return;
+  const docs = (await getDocs(query(bcol("work"), where("test.on", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() }));
+  tests = docs.filter(x => x.title).sort((a, b) => (b.created || 0) - (a.created || 0)).map(x => ({ id: x.id, title: x.title, html: x.kind === "htmlws", released: !!x.released, esu: !!x.esu, cls: (x.classes || []).join(", "), lv: Array.isArray(x.lv) ? x.lv : null, t: x.test, n: 0 }));
+  testsAt = Date.now();
+  try { const c = {}; for (let k = 0; k < tests.length; k += 10) { const ids = tests.slice(k, k + 10).map(t => t.id); (await getDocs(query(bcol("subs"), where("wid", "in", ids)))).docs.forEach(d => { const s = d.data(); (c[s.wid] = c[s.wid] || new Set()).add(s.sid); }); } tests.forEach(t => { t.n = c[t.id] ? c[t.id].size : 0; }); } catch {}
 }
 function testList() {
   const now = Date.now(), st = t => { const T = t.t || {}; return T.from && now < T.from ? "Opens " + new Date(T.from).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : T.to && now > T.to ? "Closed" : "Open now"; };
@@ -52,9 +55,9 @@ function ui() {
     if (e.target === modal) { modal.hidden = true; return; }
     const b = e.target.closest("[data-as]"); if (!b) return; const a = b.dataset.as;
     if (a === "close") { modal.hidden = true; return; }
-    if (a === "tests") { view = a; msg = ""; paint(); try { await loadTests(); } catch {} return paint(); }
+    if (a === "tests") { view = a; msg = ""; paint(); try { await loadTests(true); } catch {} return paint(); }
     if (a === "home") { view = a; msg = ""; return paint(); }
-    if (a === "del") { const x = tests.find(t => t.id === b.dataset.id); if (!x || !confirm(`Delete "${x.title}"? Students will not see it any more and their answers are lost.`)) return; try { await deleteDoc(bdoc("work", x.id)); tests = tests.filter(t => t !== x); msg = "Deleted."; } catch (er) { msg = "Could not delete."; } return paint(); }
+    if (a === "del") { const x = tests.find(t => t.id === b.dataset.id); if (!x || !confirm(`Delete "${x.title}"? Students will not see it any more and their answers are lost.`)) return; try { await deleteDoc(bdoc("work", x.id)); tests = tests.filter(t => t !== x); testsAt = 0; msg = "Deleted."; } catch (er) { msg = "Could not delete."; } return paint(); }
     if (a === "rel") { view = "rel"; msg = "Loading…"; paint(); try { await loadTests(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
     if (a === "do") {
       const x = tests.find(t => t.id === b.dataset.id), on = b.dataset.on === "1"; if (!x) return; b.disabled = true; msg = on ? "Releasing…" : "Hiding…"; modal.querySelector("#asMsg").textContent = msg;
@@ -69,6 +72,6 @@ function ui() {
     if (a === "gw") openWork("graded", false); else if (a.startsWith("nt-")) openNewTest(a.slice(3)); else if (a === "quiz") openLive(); else if (a === "watch" && window.__openWatch) window.__openWatch();
   });
 }
-export async function openAssess(v, m) { ui(); view = v || "home"; msg = m || ""; paint(); modal.hidden = false; if (view === "tests") { try { await loadTests(); } catch {} paint(); } }
+export async function openAssess(v, m) { ui(); view = v || "home"; msg = m || ""; paint(); modal.hidden = false; if (view === "tests") { try { await loadTests(true); } catch {} paint(); } }
 window.__openAssessTests = () => openAssess("tests");
 window.__ntDone = m => openAssess("tests", m);
