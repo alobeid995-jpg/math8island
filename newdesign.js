@@ -431,7 +431,7 @@
   }
   /* ---------- tools as pages (stage 3): the big tool windows open in the content area, next to the menu, with their own link ---------- */
   var PAGES = { lwModal: ["live-worksheets", "t:lw"], mlModal: ["my-lessons", "t:ml"], matModal: ["my-material", "t:mat"], liveModal: ["live-quiz", "t:lq"], esuModal: ["esu", "t:esu"],
-    asModal: ["assessment", "a:as"], workModal: ["classwork", "a:cw"], progressModal: ["progress", "a:pg"], inboxModal: ["announcements", "m:ann"], schModal: ["school-students", "s:school"], loginsModal: ["student-logins", "s:log"] };
+    asModal: ["assessment", "a:as"], ntModal: ["new-test", "a:as"], workModal: ["classwork", "a:cw"], progressModal: ["progress", "a:pg"], inboxModal: ["announcements", "m:ann"], schModal: ["school-students", "s:school"], loginsModal: ["student-logins", "s:log"] };
   var pcss = document.createElement("style"); pcss.id = "ndPageCss";
   pcss.textContent = Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{position:fixed!important;left:248px;top:0;right:0;bottom:0;display:block!important;background:#f2f7ff!important;padding:0!important;overflow:auto;z-index:5}" +
     Object.keys(PAGES).map(function (i) { return "html.nd #" + i + "[hidden]"; }).join(",") + "{display:none!important}" +
@@ -439,7 +439,7 @@
     "@media (max-width:900px){" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{left:0;top:56px}" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i + ">*"; }).join(",") + "{padding:16px 14px 70px!important}}";
   document.head.appendChild(pcss);
   var openPages = [], prevSel = "";
-  function pageMeta(id) { if (id === "workModal" && window.__wkGraded) return ["graded-worksheets", "a:as"]; if (id === "lwModal" && window.__asTest) return ["tests", "a:as"]; return PAGES[id]; }
+  function pageMeta(id) { if (id === "workModal" && window.__wkTest) return ["new-test", "a:as"]; if (id === "workModal" && window.__wkGraded) return ["graded-worksheets", "a:as"]; if (id === "lwModal" && window.__asTest) return ["tests", "a:as"]; return PAGES[id]; }
   function pageSync(m) {
     var meta = pageMeta(m.id); if (!meta) return;
     var i = openPages.indexOf(m.id);

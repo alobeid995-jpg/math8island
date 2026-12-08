@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207j";
-import { askLevels } from "./levels.js?v=1207j";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207j";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207k";
+import { askLevels } from "./levels.js?v=1207k";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207k";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -59,7 +59,7 @@ function ui() {
 function paint() {
   const b = document.getElementById("lwBody"); if (!b) return;
   const classes = cl();
-  b.innerHTML = `<h3>${window.__asTest ? "Upload an HTML test" : window.__esu ? "ESU · Interactive lessons, games and worksheets" : "Live worksheets"}</h3>${window.__asTest ? '<div class="lw-card"><h4>New HTML test</h4><small>Choose the HTML file. Then you type the title, the minutes, the warnings and when it opens and closes.</small><div class="sbtns" style="justify-content:flex-start;margin-top:8px"><button class="primary" type="button" data-lw="upload">Choose the HTML test file</button></div></div>' : ""}<p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
+  b.innerHTML = `<h3>${window.__esu ? "ESU · Interactive lessons, games and worksheets" : "Live worksheets"}</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
     + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
     + `<div class="lw-card"><h4>Calculator for students</h4><small>Grade 8 students can open it anywhere on the site. Hide it for a class during a test.</small><div class="lw-row">${classes.filter(c => /^8/i.test(c)).map(c => `<button type="button" class="lw-btn${calcOff[c] ? "" : " on"}" data-lw="calc" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${esc(c)} · ${calcOff[c] ? "Hidden" : "On"}</button>`).join("")}</div></div>`
     + (LIVE_WS.some(w => !!w.esu === !!window.__esu) ? `<div class="lw-list">` + LIVE_WS.filter(w => !!w.esu === !!window.__esu).map(w => {
@@ -85,15 +85,8 @@ function pickHtml(il) {
     const title = (prompt("Title of the "+(il?"lesson":"worksheet")+" (leave it empty to use the title inside the file):", "") || "").trim() || t0; if (!title) return;
     const sub = (prompt("Short line under the title (for example: Exercise 4.3 · Day 1). You can leave it empty.", "") || "").trim();
     let lv = null; if (window.__esu) { lv = askLevels(il ? "lesson" : "worksheet"); if (lv === null) return; }
-    let test = null;
-    if (!il && (window.__asTest || (window.__esu && confirm("Is this a TEST? OK = test mode (timer, full screen, warnings, mark hidden until you release it). Cancel = normal worksheet.")))) {
-      const mn = parseInt(prompt("Minutes for the test:", "30"), 10), wn = parseInt(prompt("Warnings allowed before it is handed in by itself:", "3"), 10);
-      test = { on: true, min: Math.max(1, Math.min(180, mn || 30)), warn: Math.max(0, Math.min(20, isNaN(wn) ? 3 : wn)), hold: true, from: 0, to: 0 };
-      const f = prompt("When does it open? Type date and time like 2026-12-08 08:30, or leave empty for now.", ""), t2 = prompt("When does it close? Same format, or leave empty for no end.", "");
-      const ms = v => { const d = new Date(String(v || "").trim().replace(" ", "T")); return isNaN(d) ? 0 : d.getTime(); }; test.from = ms(f); test.to = ms(t2);
-    }
     busy = true; msg = "Uploading…"; paint();
-    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(test ? { test } : {}) }); await refresh(); exp = id;
+    try { const id = "h" + Date.now().toString(36); await setDoc(bdoc("work", id), { kind: "htmlws", title: title.slice(0, 80), sub: sub.slice(0, 80), html, classes: cl(), created: Date.now(), ...(il ? { il: true } : {}), ...(window.__esu ? { esu: true, lv: lv || [] } : {}) }); await refresh(); exp = id;
       msg = `Uploaded "${title}". Press Start for a class when you want students to see it.` + (/MI\.done\s*\(/.test(html) ? "" : " Note: this file does not report results to the site, so students get an \"I finished\" button instead."); }
     catch (e) { msg = "Could not upload: " + ((e && (e.code || e.message)) || "error"); }
     busy = false; paint();
@@ -108,9 +101,18 @@ async function preview(id) {
   ov.querySelector("iframe").srcdoc = withBridge(html); ov.querySelector("button").onclick = () => ov.remove(); document.body.appendChild(ov);
 }
 export async function openLiveWs(esu, asTest) {
-  window.__asTest = !!asTest;
+  window.__asTest = false;
   window.__esu = !!esu; ui(); modal.hidden = false; msg = ""; await refresh();
   try { const s0 = await getDoc(bdoc("work", "calcoff")); calcOff = (s0.exists() && s0.data().off) || {}; } catch { calcOff = {}; }
   try { const s = await getDoc(bdoc("work", "liveopen")); open = (s.exists() && s.data().open) || {}; } catch { open = {}; msg = "Could not read the current state."; }
   paint();
+}
+
+export async function uploadHtmlTest(file, cfg) {
+  if (file.size > 3e6) throw new Error("That file is too big (over 3 MB).");
+  const html = await file.text(), d = document.createElement("textarea"); d.innerHTML = ((html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || "");
+  const t0 = d.value.trim().split(/\s*[·|•]\s*/).filter((x, i) => i === 0 || !/^(Q\d|Questions?\s*\d|Interactive|Worksheet|Slides?)/i.test(x)).join(" · ") || file.name.replace(/\.html?$/i, "");
+  const title = (cfg.title || t0).slice(0, 80), ms = v => { const x = v ? new Date(v).getTime() : 0; return isNaN(x) ? 0 : x; }, id = "h" + Date.now().toString(36);
+  await setDoc(bdoc("work", id), { kind: "htmlws", title, sub: "", html, classes: cfg.classes, created: Date.now(), ...(cfg.esu ? { esu: true, lv: cfg.lv || [] } : {}), test: { on: true, att: cfg.att || 1, min: cfg.min, warn: cfg.warn, hold: cfg.hold !== false, from: ms(cfg.from), to: ms(cfg.to) } });
+  return { id, title, reports: /MI\.done\s*\(/.test(html) };
 }

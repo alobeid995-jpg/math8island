@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207j";
-import { playerOf, catalog } from "./islandmap.js?v=1207j";
-import { SCR, layer, rt } from "./screenpen.js?v=1207j";
-import { logEv } from "./presence.js?v=1207j";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207j";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1207k";
+import { playerOf, catalog } from "./islandmap.js?v=1207k";
+import { SCR, layer, rt } from "./screenpen.js?v=1207k";
+import { logEv } from "./presence.js?v=1207k";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1207k";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,7 +33,7 @@ async function load() {
     { const lo = all.find(x => x.id === "liveopen" && x.kind === "liveopen"); liveOpen = (lo && lo.open) || {}; }
     { const rd = all.find(x => x.id === "remind" && x.kind === "remind"), at = (rd && rd.at) || {}; remindOn = Object.keys(at).some(k => at[k] && k.toUpperCase() === String(me.cls || "").trim().toUpperCase()); }
     const s = await getDocs(query(collection(fs, ...base, "subs"), where("sid", "==", P.sid)));
-    mine = new Map(s.docs.map(d => [d.data().wid, d.data()]));
+    mine = new Map(); s.docs.forEach(d => { const x = d.data(), o = mine.get(x.wid); if (!o || (x.tn || 1) >= (o.tn || 1)) mine.set(x.wid, x); });
   } catch { works = []; }
   player = playerOf(me);
   isAG = /^8G$/i.test(String(me.cls || "").trim());   // this lesson is only for class 8G
@@ -57,11 +57,11 @@ async function load() {
 function draw() {
   const box = $("work"); if (!box) return;
   const w = works.find(x => x.id === openId);
-  if (w && !mine.has(w.id)) return drawSheet(box, w);
+  if (w && (!mine.has(w.id) || retry.has(w.id))) return drawSheet(box, w);
   const list = works.filter(x => x.open !== false || mine.has(x.id));
   const sheets = list.map(x => { const s = mine.get(x.id);
     return `<div class="wk-card${s ? " done" : ""}"><div><b>${esc(x.title)}</b><small>${x.test && x.test.on ? `<b>TEST · ${x.test.min} minutes</b>` : "Worksheet"} · ${(x.questions || []).length} questions${s ? ` · handed in ${esc(when(s.at))}` : ""}</small></div>
-      ${s ? `<span class="wk-tick">${s.rel ? `Mark ${s.rel.r} / ${s.rel.n}` : x.test && x.test.hold ? "Handed in ✓ · mark comes later" : "Done ✓"}</span>` : (w0 => w0 === 1 ? `<small>Opens ${esc(new Date(x.test.from).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small>` : w0 === 2 ? `<small>Closed</small>` : `<button class="primary small" type="button" data-wkact="open" data-id="${x.id}">${x.test && x.test.on ? "Start test" : "Start"}</button>`)(winOf(x))}</div>`; }).join("");
+      ${s ? `<span class="wk-tick">${s.rel ? `Mark ${s.rel.r} / ${s.rel.n}` : x.test && x.test.hold ? "Handed in ✓ · mark comes later" : "Done ✓"}</span>${x.test && x.test.on && (x.test.att || 1) > (s.tn || 1) && winOf(x) !== 2 && !s.rel ? `<button class="ghost small" type="button" data-wkact="retry" data-id="${x.id}">Attempt ${(s.tn || 1) + 1} of ${x.test.att}</button>` : ""}` : (w0 => w0 === 1 ? `<small>Opens ${esc(new Date(x.test.from).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small>` : w0 === 2 ? `<small>Closed</small>` : `<button class="primary small" type="button" data-wkact="open" data-id="${x.id}">${x.test && x.test.on ? "Start test" : "Start"}</button>`)(winOf(x))}</div>`; }).join("");
   const gcards = lessons.flatMap(l => l.games.map(g => ({ g, l })));
   const games = gcards.length ? `<div class="wk-games">${gcards.map(({ g, l }) => { const a = played.get(g.id), p = a && (a.r + a.w) ? Math.round(100 * a.r / (a.r + a.w)) : null;
     return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small><small>${esc(l.title)} · ${esc(l.date)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div>` : "";
@@ -95,7 +95,7 @@ function draw() {
 /* ---------- Test mode: full screen, timer, shuffled questions, warnings when the student leaves the page ---------- */
 const hashSeed = str => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
 const shuf = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-let testOff = null, activeTest = "";
+let testOff = null, activeTest = "", retry = new Set();
 const tellTeacher = (w, k, n, max) => { try { setDoc(doc(fs, ...base, "liveplayers", "tst_" + P.sid), { sess: "tst", sid: P.sid, name: String((me && me.name) || "").slice(0, 80), cls: String((me && me.cls) || ""), joined: Date.now(), ans: { wid: w.id, t: String(w.title || "").slice(0, 60), k, n, max, at: Date.now() } }).catch(() => {}); } catch {} };   // the teacher's screen pops this up at once
 const winOf = x => { const T = x && x.test; if (!T || !T.on) return 0; const n = Date.now(); return T.from && n < T.from ? 1 : T.to && n > T.to ? 2 : 0; };   // 1 = not open yet, 2 = closed
 function drawTest(box, w) {
@@ -123,8 +123,8 @@ function drawTest(box, w) {
     async function finish(reason) {
       if (done) return; done = true; busy = true;
       const answers = answersOf().concat(["@@test " + JSON.stringify({ w: st.log.length, l: st.log.slice(0, 25), s: Math.min(secsUsed(), mins * 60), r: reason })]);
-      const sub = { wid: w.id, sid: P.sid, name: me.name, cls: me.cls, answers, at: Date.now() };
-      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid), sub); mine.set(w.id, sub); try { localStorage.removeItem(KEY); } catch {} logEv("Handed in test: " + String(w.title || "test").slice(0, 40)); cleanup(); openId = ""; toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in."); draw(); }
+      const tn = ((mine.get(w.id) || {}).tn || (mine.has(w.id) ? 1 : 0)) + 1, sub = { wid: w.id, sid: P.sid, name: me.name, cls: me.cls, answers, at: Date.now(), tn };
+      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid + (tn > 1 ? "_" + tn : "")), sub); mine.set(w.id, sub); retry.delete(w.id); try { localStorage.removeItem(KEY); } catch {} logEv("Handed in test: " + String(w.title || "test").slice(0, 40)); cleanup(); openId = ""; toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in."); draw(); }
       catch (er) { done = false; busy = false; const n = $("wkNote"); if (n) n.textContent = er && er.code === "permission-denied" ? "This test is closed or was already handed in." : "Could not hand in. Check your internet. Tap Hand in again."; }
     }
     function warn(kind) {
@@ -281,6 +281,7 @@ function openUp(w) {
   };
   const T = w.test && w.test.on ? w.test : null;
   if (T) {   // an HTML test: full screen, timer, warnings, copy blocked; the mark stays hidden until the teacher releases it
+    { const o = mine.get(w.id); if (o && (o.tn || 1) >= (T.att || 1)) { toast("You have used all your attempts."); ov.remove(); document.body.classList.remove("wk-noscroll"); return; } }
     const mins = Math.max(1, +T.min || 30), maxW = Math.max(0, +T.warn >= 0 ? +T.warn : 3), t0 = Date.now(), log = []; let fin = false, lastW = 0, got = null, inFs2 = false, fsT2 = 0;
     if (!confirm(`This is a TEST. ${mins} minutes. Stay in full screen. If you leave the page, change tab, copy or take a screenshot you get a warning (${maxW} allowed), then the test is handed in. Your mark is shown later by your teacher. Start now?`)) { ov.remove(); document.body.classList.remove("wk-noscroll"); return; }
     try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {}
@@ -289,8 +290,8 @@ function openUp(w) {
     const off = () => { clearInterval(tm); document.removeEventListener("visibilitychange", onVis); document.removeEventListener("fullscreenchange", onFs); window.removeEventListener("blur", onBlur); ["copy", "cut", "paste", "contextmenu"].forEach(t => document.removeEventListener(t, bl, true)); document.removeEventListener("keyup", onShot, true); try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} };
     const finish = async reason => {
       if (fin) return; fin = true; const r = got ? got.r : 0, wr = got ? got.w : 0, m = got ? got.m : [];
-      const sub = { wid: w.id, sid: P.sid, name: (me && me.name) || "", cls: (me && me.cls) || "", answers: ["@@test " + JSON.stringify({ w: log.length, l: log.slice(0, 25), s: Math.min(Math.round((Date.now() - t0) / 1000), mins * 60), r: reason })], hr: { r, w: wr }, at: Date.now() };
-      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid), sub); mine.set(w.id, sub); } catch {}
+      const tn = ((mine.get(w.id) || {}).tn || (mine.has(w.id) ? 1 : 0)) + 1, sub = { wid: w.id, sid: P.sid, name: (me && me.name) || "", cls: (me && me.cls) || "", answers: ["@@test " + JSON.stringify({ w: log.length, l: log.slice(0, 25), s: Math.min(Math.round((Date.now() - t0) / 1000), mins * 60), r: reason })], hr: { r, w: wr }, at: Date.now(), tn };
+      try { await setDoc(doc(fs, ...base, "subs", w.id + "_" + P.sid + (tn > 1 ? "_" + tn : "")), sub); mine.set(w.id, sub); } catch {}
       await save(r, wr, m); off(); removeEventListener("message", onT); closeGame(); toast(reason === "hand" ? "Handed in. Well done!" : "Your test was handed in.");
     };
     const warn = k => { if (fin || Date.now() - lastW < 1200) return; lastW = Date.now(); log.push({ t: Math.round((Date.now() - t0) / 1000), k }); tellTeacher(w, k, log.length, maxW); if (log.length > maxW) return finish("locked"); toast(`Warning ${log.length} of ${maxW}. Your teacher can see this.`); try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
@@ -322,6 +323,7 @@ window.addEventListener("message", e => { if (e.origin === location.origin && e.
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-wkact]"); if (!b) return;
   const a = b.dataset.wkact;
+  if (a === "retry") { retry.add(b.dataset.id); openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "open") { openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "back") { openId = ""; draw(); }
   if (a === "more") { showAll = !showAll; draw(); }
