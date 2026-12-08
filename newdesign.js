@@ -439,8 +439,9 @@
     "@media (max-width:900px){" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{left:0;top:56px}" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i + ">*"; }).join(",") + "{padding:16px 14px 70px!important}}";
   document.head.appendChild(pcss);
   var openPages = [], prevSel = "";
+  function pageMeta(id) { if (id === "workModal" && window.__wkGraded) return ["graded-worksheets", "a:as"]; if (id === "lwModal" && window.__asTest) return ["tests", "a:as"]; return PAGES[id]; }
   function pageSync(m) {
-    var meta = PAGES[m.id]; if (!meta) return;
+    var meta = pageMeta(m.id); if (!meta) return;
     var i = openPages.indexOf(m.id);
     if (!m.hidden && i < 0) {
       if (!openPages.length) prevSel = sel;
@@ -451,8 +452,8 @@
       try { window.scrollTo(0, 0); } catch (e) {}
     } else if (m.hidden && i >= 0) {
       openPages.splice(i, 1); m.style.zIndex = "";
-      if (!openPages.length) { sel = prevSel || "today"; paintNav(); document.title = "Student Island"; try { if (/^#\//.test(location.hash)) { if (history.state && history.state.ndPage) history.back(); else history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} }
-      else { var last = PAGES[openPages[openPages.length - 1]]; sel = last[1]; paintNav(); try { history.replaceState({ ndPage: 1 }, "", "#/" + last[0]); } catch (e) {} }
+      if (!openPages.length) setTimeout(function () { if (openPages.length) return; sel = prevSel || "today"; paintNav(); document.title = "Student Island"; try { if (/^#\//.test(location.hash)) { if (history.state && history.state.ndPage) history.back(); else history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} }, 0);
+      else { var last = pageMeta(openPages[openPages.length - 1]); sel = last[1]; paintNav(); try { history.replaceState({ ndPage: 1 }, "", "#/" + last[0]); } catch (e) {} }
     }
   }
   var pageObs = new MutationObserver(function (list) {

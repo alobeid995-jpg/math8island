@@ -1,8 +1,8 @@
 // Teacher side: "Live worksheets". Each interactive worksheet is hidden until the teacher presses Start for a class.
 // State is one document, work/liveopen: { kind:"liveopen", open:{ <worksheet id>:{ "8B": startedAtMs } }, classes:[every class with something open] }.
-import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207h";
-import { askLevels } from "./levels.js?v=1207h";
-import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207h";
+import { getDoc, getDocs, setDoc, deleteDoc, updateDoc, bcol, bdoc } from "./fb.js?v=1207i";
+import { askLevels } from "./levels.js?v=1207i";
+import { LIVE_WS, isLive, setUploaded, withBridge } from "./liveworks.js?v=1207i";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, open = {}, msg = "", busy = false, exp = "", calcOff = {};
@@ -59,7 +59,7 @@ function ui() {
 function paint() {
   const b = document.getElementById("lwBody"); if (!b) return;
   const classes = cl();
-  b.innerHTML = `<h3>${window.__esu ? "ESU · Interactive lessons, games and worksheets" : "Live worksheets"}</h3><p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
+  b.innerHTML = `<h3>${window.__asTest ? "Upload an HTML test" : window.__esu ? "ESU · Interactive lessons, games and worksheets" : "Live worksheets"}</h3>${window.__asTest ? '<div class="lw-card"><h4>New HTML test</h4><small>Choose the HTML file. Then you type the title, the minutes, the warnings and when it opens and closes.</small><div class="sbtns" style="justify-content:flex-start;margin-top:8px"><button class="primary" type="button" data-lw="upload">Choose the HTML test file</button></div></div>' : ""}<p style="margin:4px 0 8px">Prepare them ahead. Students only see a worksheet after you press <b>Start</b> for their class, and it disappears again when you press <b>Stop</b>.</p>`
     + `<div class="sbtns" style="justify-content:flex-start;margin:4px 0 10px"><button class="primary" type="button" data-lw="create">+ Create live worksheet</button><button class="ghost" type="button" data-lw="upload">Upload HTML worksheet</button><button class="primary" type="button" data-lw="uploadil">+ Upload Interactive Lesson</button><input type="file" id="lwFile" accept=".html,.htm,text/html" hidden></div>`
     + `<div class="lw-card"><h4>Calculator for students</h4><small>Grade 8 students can open it anywhere on the site. Hide it for a class during a test.</small><div class="lw-row">${classes.filter(c => /^8/i.test(c)).map(c => `<button type="button" class="lw-btn${calcOff[c] ? "" : " on"}" data-lw="calc" data-c="${esc(c)}" ${busy ? "disabled" : ""}>${esc(c)} · ${calcOff[c] ? "Hidden" : "On"}</button>`).join("")}</div></div>`
     + (LIVE_WS.some(w => !!w.esu === !!window.__esu) ? `<div class="lw-list">` + LIVE_WS.filter(w => !!w.esu === !!window.__esu).map(w => {

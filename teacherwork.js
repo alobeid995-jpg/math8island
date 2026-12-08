@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1207h";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207h";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207h";
-import { autoMail, sendTo } from "./mailer.js?v=1207h";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207h";
+import { askLevels } from "./levels.js?v=1207i";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1207i";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1207i";
+import { autoMail, sendTo } from "./mailer.js?v=1207i";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1207i";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -221,7 +221,7 @@ document.addEventListener("click", async e => {
 
 export async function openWork(mode, esu) {
   window.__esu = !!esu;
-  $("workModal").hidden = false; view = "list"; gmode = mode === "graded"; $("wkBody").innerHTML = "<p>Loading…</p>";
+  window.__wkGraded = mode === "graded"; $("workModal").hidden = false; view = "list"; gmode = mode === "graded"; $("wkBody").innerHTML = "<p>Loading…</p>";
   try { await load(); } catch (e) { $("wkBody").innerHTML = `<p class="lg-msg">Could not load classwork (${esc(e.code || e.message)}). Check that the new Firebase rules are published.</p><button class="ghost" data-wk="close">Close</button>`; return; }
   if (mode === "new" || mode === "newt") { draft = { title: "", classes: CLASSES.includes(cls) ? [cls] : [], test: mode === "newt", tMin: 30, tWarn: 3, tHold: true, questions: [{ q: "", type: "text", opts: "", key: "" }] }; view = "edit"; }
   render();
@@ -343,7 +343,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207h"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1207i"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");
