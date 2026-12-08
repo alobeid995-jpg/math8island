@@ -221,7 +221,7 @@
         { k: "t:cc", label: "Game: Coconut Crack", go: function () { press("ccBtn"); } },
         { k: "t:fp", label: "Game: Fun Park", go: function () { press("funBtn"); } }] },
       { k: "assess", label: "Assess", sub: [
-        { k: "a:as", label: "Assessment (worksheets, tests, quizzes)", go: function () { press("asBtn"); } },
+        { k: "a:as", label: "Assessment", go: function () { press("asBtn"); } },
         { k: "a:cw", label: "Classwork", go: function () { press("workBtn"); } },
         { k: "h:hw", label: "Homework", go: function () { hub("hw"); } },
         { k: "h:wbc", label: "Notebook: daily record", go: function () { hub("wbc"); } },
