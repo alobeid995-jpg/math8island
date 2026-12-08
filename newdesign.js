@@ -25,8 +25,8 @@
     "html.nd .shop-tab{border-radius:99px!important}",
     "html.nd .shop-tab[aria-pressed=true]{background:#0c2a5e!important;color:#fff!important;border-color:#0c2a5e!important}",
     /* hub: the menu already lists these pages, so no second row of tabs; the class picker is one neat bar */
-    "html.nd #hubView .hub-tabs,html.nd #hubView .shop-intro p,html.nd #hubView .hub-t-old{display:none!important}",
-    "html.nd #hubView .hub-t-nd{display:inline}",
+    "",
+    
     "html.nd .hub-cls{display:inline-flex!important;width:fit-content!important;max-width:100%;box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:2px!important;padding:4px!important;margin:4px 0 18px!important;background:#fff;border:1px solid #d6e2f6;border-radius:14px;box-shadow:0 1px 2px rgba(12,42,94,.06)}",
     "html.nd .hub-cls::before{content:'Class';font-size:13px;font-weight:700;color:#5a6b8a;padding:0 10px 0 8px}",
     "html.nd .hub-cls .shop-tab{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:10px!important;padding:7px 14px!important;font-weight:600;color:#0c2a5e!important;min-height:0}",
@@ -209,25 +209,24 @@
       { k: "today", label: "Today", go: function () { showToday(); } },
       { k: "classes", label: "Classes", sub: classes().map(function (c) { return { k: "c:" + c, label: c, n: count(c), go: function () { openClass(c); } }; }).concat([
         { k: "h:att", label: "Attendance", go: function () { hub("att"); } },
-        { k: "h:wbc", label: "Notebook / workbook classwork", go: function () { hub("wbc"); } },
-        { k: "h:books", label: "Notebook submission", go: function () { hub("books"); } },
         { k: "h:seats", label: "Seat plan", go: function () { hub("seats"); } },
         { k: "h:groups", label: "Group maker", go: function () { hub("groups"); } }]) },
       { k: "teach", label: "Teach", sub: [
         { k: "t:ml", label: "My lessons", go: function () { press("mlBtn"); } },
         { k: "t:mat", label: "My material", go: function () { press("matBtn"); } },
         { k: "t:lw", label: "Live worksheets", go: function () { press("lwBtn"); } },
-        { k: "t:esu", label: "ESU", go: function () { press("esuBtn"); } },
         { k: "t:lq", label: "Live quiz", go: function () { press("liveBtn"); } },
-        { k: "t:cc", label: "Coconut Crack", go: function () { press("ccBtn"); } },
-        { k: "t:fp", label: "Fun Park", go: function () { press("funBtn"); } },
-        { k: "t:wh", label: "Watch & help", go: function () { if (window.__openWatch) window.__openWatch(); } }] },
+        { k: "t:wh", label: "Watch & help", go: function () { if (window.__openWatch) window.__openWatch(); } },
+        { k: "t:esu", label: "ESU", go: function () { press("esuBtn"); } },
+        { k: "t:cc", label: "Game: Coconut Crack", go: function () { press("ccBtn"); } },
+        { k: "t:fp", label: "Game: Fun Park", go: function () { press("funBtn"); } }] },
       { k: "assess", label: "Assess", sub: [
-        { k: "a:as", label: "Assessment", go: function () { press("asBtn"); } },
+        { k: "a:as", label: "Assessment (worksheets, tests, quizzes)", go: function () { press("asBtn"); } },
         { k: "a:cw", label: "Classwork", go: function () { press("workBtn"); } },
-        { k: "a:gw", label: "Graded worksheets", go: function () { press("gwBtn"); } },
-        { k: "h:marks", label: "Marks", go: function () { hub("marks"); } },
         { k: "h:hw", label: "Homework", go: function () { hub("hw"); } },
+        { k: "h:wbc", label: "Notebook: daily record", go: function () { hub("wbc"); } },
+        { k: "h:books", label: "Notebook: submission", go: function () { hub("books"); } },
+        { k: "h:marks", label: "Marks", go: function () { hub("marks"); } },
         { k: "h:grades", label: "Grades /10", go: function () { hub("grades"); } },
         { k: "h:insights", label: "Insights", go: function () { hub("insights"); } },
         { k: "a:pg", label: "Students progress", go: function () { press("islandBtn"); } }] },
@@ -270,7 +269,7 @@
     menu.forEach(function (g) { if (g.k === k) { item = g; grp = g; } (g.sub || []).forEach(function (s) { if (s.k === k) { item = s; grp = g; } }); });
     if (!item) return;
     if (item.sub) { openGroup = openGroup === item.k ? "" : item.k; paintNav(); return; }
-    var modalItem = /^(t:|a:cw|a:gw|a:pg|m:|s:log|s:imp|s:bk|s:dev|s:me|s:school|s:join|s:out)/.test(k);
+    var modalItem = /^(t:|a:cw|a:as|a:pg|m:|s:log|s:imp|s:bk|s:dev|s:me|s:school|s:join|s:out)/.test(k);
     if (!modalItem) sel = k;
     openGroup = grp.k; document.documentElement.classList.remove("nd-menu");
     item.go(); paintNav();
@@ -430,6 +429,45 @@
     setInterval(function () { if (document.documentElement.classList.contains("nd-today") && !document.hidden) paintToday(); }, 60000);
     document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; var dr = $("ndDrawer"); if (dr && !dr.hidden && !document.querySelector(".modal:not([hidden])")) { var x = dr.querySelector(".nd-x"); if (x) x.click(); } });
   }
+  /* ---------- tools as pages (stage 3): the big tool windows open in the content area, next to the menu, with their own link ---------- */
+  var PAGES = { lwModal: ["live-worksheets", "t:lw"], mlModal: ["my-lessons", "t:ml"], matModal: ["my-material", "t:mat"], liveModal: ["live-quiz", "t:lq"], esuModal: ["esu", "t:esu"],
+    asModal: ["assessment", "a:as"], workModal: ["classwork", "a:cw"], progressModal: ["progress", "a:pg"], inboxModal: ["announcements", "m:ann"], schModal: ["school-students", "s:school"], loginsModal: ["student-logins", "s:log"] };
+  var pcss = document.createElement("style"); pcss.id = "ndPageCss";
+  pcss.textContent = Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{position:fixed!important;left:248px;top:0;right:0;bottom:0;display:block!important;background:#f2f7ff!important;padding:0!important;overflow:auto;z-index:5}" +
+    Object.keys(PAGES).map(function (i) { return "html.nd #" + i + "[hidden]"; }).join(",") + "{display:none!important}" +
+    Object.keys(PAGES).map(function (i) { return "html.nd #" + i + ">*"; }).join(",") + "{width:100%!important;max-width:none!important;max-height:none!important;margin:0 auto!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:28px 36px 70px!important;box-sizing:border-box}" +
+    "@media (max-width:900px){" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{left:0;top:56px}" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i + ">*"; }).join(",") + "{padding:16px 14px 70px!important}}";
+  document.head.appendChild(pcss);
+  var openPages = [], prevSel = "";
+  function pageSync(m) {
+    var meta = PAGES[m.id]; if (!meta) return;
+    var i = openPages.indexOf(m.id);
+    if (!m.hidden && i < 0) {
+      if (!openPages.length) prevSel = sel;
+      openPages.push(m.id); m.style.zIndex = String(5 + Math.min(openPages.length, 2));
+      sel = meta[1]; openGroup = (MENU().filter(function (g) { return (g.sub || []).some(function (x) { return x.k === meta[1]; }); })[0] || {}).k || openGroup; paintNav();
+      try { if (location.hash !== "#/" + meta[0]) history.pushState({ ndPage: 1 }, "", "#/" + meta[0]); } catch (e) {}
+      document.title = (MENU().reduce(function (a, g) { return a.concat(g.sub || []); }, []).filter(function (x) { return x.k === meta[1]; })[0] || { label: "" }).label.replace(/ \(.*/, "") + " · Student Island";
+      try { window.scrollTo(0, 0); } catch (e) {}
+    } else if (m.hidden && i >= 0) {
+      openPages.splice(i, 1); m.style.zIndex = "";
+      if (!openPages.length) { sel = prevSel || "today"; paintNav(); document.title = "Student Island"; try { if (/^#\//.test(location.hash)) { if (history.state && history.state.ndPage) history.back(); else history.replaceState(null, "", location.pathname + location.search); } } catch (e) {} }
+      else { var last = PAGES[openPages[openPages.length - 1]]; sel = last[1]; paintNav(); try { history.replaceState({ ndPage: 1 }, "", "#/" + last[0]); } catch (e) {} }
+    }
+  }
+  var pageObs = new MutationObserver(function (list) {
+    list.forEach(function (r) {
+      if (r.type === "attributes") pageSync(r.target);
+      else Array.prototype.forEach.call(r.addedNodes || [], function (n) { if (n.nodeType === 1 && PAGES[n.id]) { pageObs.observe(n, { attributes: true, attributeFilter: ["hidden"] }); pageSync(n); } });
+    });
+  });
+  function startPages() { pageObs.observe(document.body, { childList: true }); Object.keys(PAGES).forEach(function (id) { var n = $(id); if (n) { pageObs.observe(n, { attributes: true, attributeFilter: ["hidden"] }); pageSync(n); } }); }
+  if (document.body) startPages(); else document.addEventListener("DOMContentLoaded", startPages);
+  window.addEventListener("popstate", function () {
+    if (/^#\//.test(location.hash)) return;
+    openPages.slice().reverse().forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
+  });
+  try { if (/^#\//.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(build, 0); }); else setTimeout(build, 0);
 })();
 
