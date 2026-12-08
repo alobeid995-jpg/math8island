@@ -1,10 +1,10 @@
 // ESU tab: everything made for the ESU classes lives here, apart from the normal lists.
 // Levels 1-12: each ESU student has one level; work and games chosen for that level show only to those students.
-import { openWork, markOf } from "./teacherwork.js?v=1207p";
-import { openLiveWs } from "./liveteacher.js?v=1207p";
-import { getDocs, setDoc, updateDoc, bcol, bdoc, query, where } from "./fb.js?v=1207p";
-import { askLevels } from "./levels.js?v=1207p";
-import { catalog, playerOf } from "./islandmap.js?v=1207p";
+import { openWork, markOf } from "./teacherwork.js?v=1207q";
+import { openLiveWs } from "./liveteacher.js?v=1207q";
+import { getDocs, setDoc, updateDoc, bcol, bdoc, query, where } from "./fb.js?v=1207q";
+import { askLevels } from "./levels.js?v=1207q";
+import { catalog, playerOf } from "./islandmap.js?v=1207q";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LV = Array.from({ length: 12 }, (_, i) => i + 1);
 let modal = null, view = "home", items = [], gameLv = {}, cat = null, msg = "";
@@ -24,16 +24,7 @@ async function loadItems() {
 const gameDefault = (g, l) => Array.isArray(gameLv[g.id]) ? gameLv[g.id] : ({ g2: [2], g4: [5] }[l.group] || []);
 const chips = (id, cur, kind) => `<div class="esu-chips">${LV.map(n => `<button type="button" class="esu-chip${cur.includes(n) ? " on" : ""}" data-esu="chip" data-k="${kind}" data-id="${esc(id)}" data-n="${n}">${n}</button>`).join("")}</div>`;
 function body() {
-  if (view === "home") return '<p style="margin:4px 0 10px">Work for your ESU classes. It stays here and never mixes with the normal lists. Each student has a level (1 to 12). Work and games with a level show only to students of that level.</p>'
-    + '<div style="display:grid;gap:8px">'
-    + '<button class="primary" type="button" data-esu="students">Students and levels</button>'
-    + '<button class="primary" type="button" data-esu="items">Levels of worksheets, tests and lessons</button>'
-    + '<button class="primary" type="button" data-esu="tests">Tests: release marks</button>'
-    + '<button class="primary" type="button" data-esu="games">Games (each game is its own card)</button>'
-    + '<button class="ghost" type="button" data-esu="new">＋ New worksheet or test</button>'
-    + '<button class="ghost" type="button" data-esu="work">Worksheets and tests</button>'
-    + '<button class="ghost" type="button" data-esu="graded">Graded worksheets</button>'
-    + '<button class="ghost" type="button" data-esu="live">Upload interactive lessons and HTML worksheets</button></div>';
+  if (view === "home") return '<p class="es-lead">Work for your ESU classes. It stays here and never mixes with the normal lists. Each student has a level (1 to 12). Work and games with a level show only to students of that level.</p><h4 class="es-h">Students</h4><div class="es-grid"><button type="button" class="es-card" data-esu="students"><span class="es-ic">🧑‍🎓</span><b>Students and levels</b><small>Set the level of every student.</small></button><button type="button" class="es-card" data-esu="items"><span class="es-ic">🎚️</span><b>Levels of items</b><small>Choose which levels see each worksheet or lesson.</small></button></div><h4 class="es-h">Teach</h4><div class="es-grid"><button type="button" class="es-card" data-esu="live"><span class="es-ic">📄</span><b>Interactive lessons and HTML worksheets</b><small>Upload a lesson or worksheet file.</small></button><button type="button" class="es-card" data-esu="games"><span class="es-ic">🎮</span><b>Games</b><small>Each game is its own card, with its levels.</small></button></div><h4 class="es-h">Worksheets</h4><div class="es-grid"><button type="button" class="es-card" data-esu="new"><span class="es-ic">＋</span><b>New worksheet</b><small>Type the questions.</small></button><button type="button" class="es-card es-soft" data-esu="work"><span class="es-ic">📋</span><b>Worksheets</b><small>See answers and marks.</small></button><button type="button" class="es-card es-soft" data-esu="graded"><span class="es-ic">📝</span><b>Graded worksheets</b><small>Marked worksheets that count in grades.</small></button></div><h4 class="es-h">Tests</h4><div class="es-grid"><button type="button" class="es-card" data-esu="assess"><span class="es-ic">⏱️</span><b>Tests and release marks</b><small>Create tests, release marks and watch alerts in Assessment.</small></button></div>';
   const back = '<button class="ghost small" type="button" data-esu="home" style="margin-bottom:8px">← Back</button>';
   if (view === "students") {
     const L = stus(); if (!L.length) return back + '<p>No ESU students yet. In My classes, make a class an ESU class first.</p>';
@@ -57,7 +48,7 @@ async function saveGames() {
 function ui() {
   if (modal) return;
   modal = document.createElement("div"); modal.className = "modal"; modal.id = "esuModal"; modal.hidden = true;
-  modal.innerHTML = '<style>.esu-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.esu-chip{all:unset;cursor:pointer;min-width:30px;text-align:center;padding:6px 4px;border-radius:8px;border:1.5px solid var(--line,#cdd5e3);font:700 13px system-ui}.esu-chip.on{background:#1f9d55;color:#fff;border-color:#1f9d55}.esu-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#e3e8f2)}.esu-row.col{flex-direction:column;align-items:flex-start}.esu-ch{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px}.esu-ls{border:1px solid var(--line,#cdd5e3);border-radius:10px;padding:6px 10px;margin:6px 0}.esu-ls summary{cursor:pointer}#esuModal select{padding:6px;border-radius:8px}</style>'
+  modal.innerHTML = '<style>.es-lead{margin:2px 0 8px;color:#5a6b8a;font-size:15px;max-width:680px}.es-h{margin:18px 0 10px;font-size:16px;color:#0c2a5e}.es-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.es-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:20px 18px;border-radius:20px;background:#fff;border:1px solid #d6e2f6;box-shadow:0 2px 0 #d6e2f6,0 10px 24px rgba(12,42,94,.07);transition:transform .15s,box-shadow .15s}.es-card:hover{transform:translateY(-3px);box-shadow:0 2px 0 #3d8bf0,0 14px 28px rgba(12,42,94,.14)}.es-card:focus-visible{outline:3px solid #f6b91c}.es-card b{font-size:17px;color:#0c2a5e}.es-card small{font-size:14px;line-height:1.45;color:#5a6b8a}.es-ic{width:46px;height:46px;border-radius:14px;background:#dbe9ff;display:grid;place-items:center;font-size:22px;margin-bottom:4px}.es-soft .es-ic{background:#fff3cf}.esu-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.esu-chip{all:unset;cursor:pointer;min-width:30px;text-align:center;padding:6px 4px;border-radius:8px;border:1.5px solid var(--line,#cdd5e3);font:700 13px system-ui}.esu-chip.on{background:#1f9d55;color:#fff;border-color:#1f9d55}.esu-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#e3e8f2)}.esu-row.col{flex-direction:column;align-items:flex-start}.esu-ch{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px}.esu-ls{border:1px solid var(--line,#cdd5e3);border-radius:10px;padding:6px 10px;margin:6px 0}.esu-ls summary{cursor:pointer}#esuModal select{padding:6px;border-radius:8px}</style>'
     + '<div class="sheet" role="dialog" aria-modal="true" aria-label="ESU" style="width:min(640px,100%);max-height:90vh;overflow:auto"><h3>ESU</h3><div id="esuBody"></div><p id="esuMsg" style="min-height:18px;color:#1f9d55;font-weight:600"></p>'
     + '<div class="sbtns"><button class="ghost" type="button" data-esu="close">Close</button></div></div>';
   document.body.appendChild(modal);
@@ -89,6 +80,7 @@ function ui() {
       modal.querySelector("#esuMsg").textContent = msg; return;
     }
     modal.hidden = true;
+    if (a === "assess") { if (window.__openAssessTests) window.__openAssessTests(); return; }
     if (a === "new") openWork("new", true); else if (a === "work") openWork("", true); else if (a === "graded") openWork("graded", true); else if (a === "live") openLiveWs(true);
   });
   modal.addEventListener("change", async e => {
