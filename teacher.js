@@ -14,6 +14,7 @@ import { initChat } from "./chat.js?v=1208e";
 import "./school.js?v=1208e";
 import { firstSetup, watchJoin, initShare, autoSync, loadBase } from "./teacherjoin.js?v=1208e";
 const __L = {}; const lazy = (k, f) => (__L[k] = __L[k] || import(f));
+const openProfile = (...a) => lazy("pf","./profile.js?v=1208e").then(m => m.openProfile(...a));
 const openWork = (...a) => lazy("tw","./teacherwork.js?v=1208e").then(m => m.openWork(...a));
 const gradeData = (...a) => lazy("tw","./teacherwork.js?v=1208e").then(m => m.gradeData(...a));
 const openEsu = (...a) => lazy("esuhub","./esuhub.js?v=1208e").then(m => m.openEsu(...a));
@@ -54,8 +55,10 @@ window.__peopleCls = (sid, cls) => peopleCls(String(sid), ADMIN ? "" : u.uid, St
 } catch {} })();
 // The name printed on certificates and parent emails: the owner is Mr. Khalid O; every other teacher types her own once and it is kept.
 if (!ADMIN) TNAME = "";
-try { const ts = await getDoc(bdoc("settings", "profile")); if (ts.exists() && typeof ts.data().name === "string") TNAME = ts.data().name.slice(0, 40); } catch {}
-window.__saveTName = n => setDoc(bdoc("settings", "profile"), { name: String(n || "").slice(0, 40) });
+window.__tPhoto = "";
+try { const ts = await getDoc(bdoc("settings", "profile")); if (ts.exists()) { const d = ts.data() || {}; if (typeof d.name === "string") TNAME = d.name.slice(0, 40); if (typeof d.photo === "string" && d.photo.startsWith("data:image/")) window.__tPhoto = d.photo; } } catch {}
+// keeps the photo (and anything else saved there) when only the name changes
+window.__saveTName = async n => { let old = {}; try { const s = await getDoc(bdoc("settings", "profile")); if (s.exists()) old = s.data() || {}; } catch {} return setDoc(bdoc("settings", "profile"), { ...old, name: String(n || "").slice(0, 40) }); };
 // Another teacher must never see the owner's four default classes while her own load: show her last-known classes (or none) at once.
 const CKEY = "mi_classes_" + u.uid;
 if (!ADMIN) {
@@ -195,14 +198,8 @@ $("outBtn").onclick = async () => { await signOut(auth); location.href = "index.
   const holder = document.createElement("div"); holder.hidden = true; document.body.appendChild(holder);
   const bk = document.createElement("button"); bk.className = "ghost small"; bk.id = "backupBtn"; bk.type = "button"; bk.textContent = "Backup (Excel)"; bk.onclick = () => downloadBackup(bk); document.body.appendChild(bk);
   const ml = document.createElement("button"); ml.className = "ghost small"; ml.id = "mailBtn"; ml.type = "button"; ml.textContent = "Email students"; ml.onclick = () => openMail().catch(e => alert("Could not open: " + (e.message || e))); document.body.appendChild(ml);
-  const eb = document.createElement("button"); eb.className = "ghost small"; eb.id = "emailBtn"; eb.type = "button"; eb.textContent = "My email & password reset";
-  eb.onclick = async () => {
-    const em = (prompt("Type your real email address. Firebase will send a link to it, and you can use it later to reset your password.") || "").trim();
-    if (!em) return; if (!/^\S+@\S+\.\S+$/.test(em)) { alert("That does not look like an email address."); return; }
-    const pw = prompt("Type your current password to confirm it is you.") || ""; if (!pw) return;
-    try { await changeEmail(em, pw); alert("Done. A link was sent to " + em + ". Open it to confirm. From then on, log in with that email, and use \"Forgot password?\" on the login page if you ever forget your password."); }
-    catch (er) { alert(er && er.code === "auth/invalid-credential" || er && er.code === "auth/wrong-password" ? "The password is not right." : "Could not do it: " + ((er && (er.code || er.message)) || "error")); }
-  };
+  const eb = document.createElement("button"); eb.className = "ghost small"; eb.id = "emailBtn"; eb.type = "button"; eb.textContent = "My profile";
+  eb.onclick = () => openProfile().catch(e => alert("Could not open: " + (e.message || e)));
   document.body.appendChild(eb);
   const gb = document.createElement("button"); gb.className = "ghost small"; gb.id = "gwBtn"; gb.type = "button"; gb.textContent = "Graded worksheets"; gb.onclick = () => window.__openGraded && window.__openGraded(); document.body.appendChild(gb);
   const btns = ["workBtn", "gwBtn", "asBtn", "mlBtn", "lwBtn", "liveBtn", "ccBtn", "funBtn", "inboxBtn", "matBtn", "loginsBtn", "impBtn", "islandBtn", "devBtn", "backupBtn", "mailBtn", "emailBtn"].map(id => $(id)).filter(Boolean);
