@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc as _getDoc, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, collection, getDocs as _getDocs, onSnapshot as _onSnapshot, runTransaction as _runTransaction, writeBatch as _writeBatch, query as _query, where as _where }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { setAuth, dataOn, locate, getOne, getMany, setOne, patchOne, removeMany, watch as sbWatchRows, watchDoc as sbWatchDoc, pinVersion } from "./sbdata.js?v=1208d";
+import { setAuth, dataOn, locate, getOne, getMany, setOne, patchOne, removeMany, watch as sbWatchRows, watchDoc as sbWatchDoc, pinVersion } from "./sbdata.js?v=1208e";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyC6dnkpj0L_S-em_9ibWKjglvQcf8Q3iXM",
@@ -148,6 +148,7 @@ export const whenUser = () => new Promise(res => { const off = onAuthStateChange
 
 import * as AUTHNS from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // Password reset link: only reaches a real inbox when the account was made with a real email address.
+export const sendVerification = u => { if (!AUTHNS.sendEmailVerification) throw new Error("not supported"); return AUTHNS.sendEmailVerification(u); };
 export const resetPassword = email => { if (!AUTHNS.sendPasswordResetEmail) throw new Error("not supported"); return AUTHNS.sendPasswordResetEmail(auth, email); };
 // A signed-in teacher adds or changes her real email. Firebase mails a link to the new address; once she opens it, the account uses that email.
 export async function changeEmail(newEmail, password) {

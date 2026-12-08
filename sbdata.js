@@ -165,8 +165,15 @@ export async function claimTeacher(code, nm) {
 
 // a teacher asks to join: the database makes a "pending" profile that only the owner can approve
 export async function requestTeacher(r) {
-  await call("rpc/request_teacher", { method: "POST", body: JSON.stringify({ fn: r.fn, ln: r.ln, em: r.em, subj: r.subj, classes: r.classes }) });
+  await call("rpc/request_teacher", { method: "POST", body: JSON.stringify({ fn: r.fn, ln: r.ln, em: r.em, subj: r.subj, classes: r.classes, emp: r.emp }) });
 }
+// someone from outside the school: waits only for his email to be verified, then gets his own empty space
+export async function joinOpen(r) {
+  await call("rpc/join_open", { method: "POST", body: JSON.stringify({ fn: r.fn, ln: r.ln, em: r.em, subj: r.subj }) });
+}
+export async function activateMe() { await call("rpc/activate_me", { method: "POST", body: "{}" }); }
+// the owner approves a Hawar staff member: only then does he see the school lists
+export async function approveHawar(uid) { await call("rpc/approve_hawar", { method: "POST", body: JSON.stringify({ t: String(uid) }) }); }
 
 // XP a teacher gives in his subject goes to the student's shared account too (the database checks it is his student)
 export async function mySubjects() { return await call("rpc/my_subjects", { method: "POST", body: "{}" }); }
