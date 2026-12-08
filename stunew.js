@@ -39,7 +39,7 @@ html.sn #app>*{grid-column:1/-1}
 html.sn #app>section.card:first-of-type{order:1!important}
 html.sn #app>.bknote{order:2!important}
 html.sn #stuTop #stuNews{order:3!important;grid-column:1/-1}
-html.sn .wrap>#work{order:4!important;grid-column:1}html.sn .wrap>#work{grid-row:span 2}html[data-sn="work"] .wrap>#work{grid-row:auto}
+html.sn .wrap>#work{order:4!important;grid-column:1}html.sn .wrap>#work{grid-row:span 2}html.sn .av.xl{width:clamp(72px,9vw,104px)!important;height:clamp(72px,9vw,104px)!important;margin-bottom:0!important}html.sn .who2 .wallet b{font-size:36px!important}html.sn .who2 .nm2{font-size:20px!important}html.sn #app>section.card:first-of-type{padding-top:16px!important;padding-bottom:12px!important}html.sn .sj-new{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 16px!important;font-size:14px}html.sn .sj-new>b{flex:1 0 100%;font-size:14px}html.sn .sj-new>div{flex:1 1 auto}html.sn .sj-new>button{margin-left:auto;width:auto!important;padding:5px 16px}html[data-sn="work"] .wrap>#work{grid-row:auto}
 html.sn #stuTop #stuTT{order:5!important;grid-column:2}
 html.sn #app>.sn-log{order:6!important;grid-column:2}
 html.sn .wrap>#stuMsg{order:6!important;grid-column:1}
