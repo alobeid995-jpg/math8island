@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1208n";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208n";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208n";
-import { autoMail, sendTo } from "./mailer.js?v=1208n";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208n";
+import { askLevels } from "./levels.js?v=1208o";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208o";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208o";
+import { autoMail, sendTo } from "./mailer.js?v=1208o";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208o";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -95,8 +95,10 @@ function render() {
         <div class="wk-row"><select data-wkq="${i}" data-k="type"><option value="text" ${q.type === "text" ? "selected" : ""}>Answer box</option><option value="mc" ${q.type === "mc" ? "selected" : ""}>Multiple choice</option></select>
           ${q.type === "mc" ? `<input data-wkq="${i}" data-k="opts" value="${esc(q.opts)}" placeholder="Choices, separated by commas: 3, 5, 7, 9">` : ""}
           <input data-wkq="${i}" data-k="key" value="${esc(q.key)}" placeholder="Correct answer (optional, for automatic marking)">
+          <label style="white-space:nowrap">Marks <input data-wkq="${i}" data-k="w" type="number" min="1" max="100" step="1" value="${+q.w > 1 ? +q.w : 1}" style="width:64px"></label>
           <button class="ghost small" type="button" data-wk="delq" data-i="${i}" aria-label="Remove question ${i + 1}">Remove</button></div></li>`).join("")}</ol>
       <div class="lg-bar"><button class="ghost" type="button" data-wk="addq">+ Add question</button></div>
+      <p class="rep-note" id="wkTot" style="font-weight:800;font-size:16px"></p>
       <div class="wk-f" style="border:2px dashed var(--line,#cdd5e3);border-radius:12px;padding:10px 12px"><b>Import from Excel or CSV</b> <small>One row per question: Type (MC or Blank), Question, A, B, C, D, Answer. The questions are added here so you can check them before you send.</small>
         <div class="lg-bar" style="margin-top:8px"><button class="primary small" type="button" data-wk="imp">Upload Excel / CSV</button><button class="ghost small" type="button" data-wk="tpl">Download the template</button><input type="file" id="wkImpFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></div>
       <div class="lg-msg" id="wkMsg"></div>
@@ -123,6 +125,9 @@ function render() {
   }
 }
 
+const wkTotal = () => { const el = document.getElementById("wkTot"); if (!el || !draft) return; const qs = [...document.querySelectorAll("#wkMain [data-k='w'], .wk-qs [data-k='w']")]; const ws = qs.map(x => Math.max(1, Math.round(+x.value || 1))), t = ws.reduce((a, v) => a + v, 0); const tx = "Total: " + t + " mark" + (t === 1 ? "" : "s") + " · " + ws.length + " question" + (ws.length === 1 ? "" : "s"); if (el.textContent !== tx) el.textContent = tx; };
+document.addEventListener("input", e => { if (e.target && e.target.matches && e.target.matches("[data-k='w']")) wkTotal(); });
+new MutationObserver(() => wkTotal()).observe(document.body, { childList: true, subtree: true });
 function readDraft() {
   if (view !== "edit") return;
   draft.title = ($("wkTitle") || {}).value || "";
@@ -155,7 +160,7 @@ async function saveDraft() {
   for (const [i, q] of qs.entries()) if (q.type === "mc" && q.opts.split(",").map(x => x.trim()).filter(Boolean).length < 2) return say(`Question ${i + 1}: give at least two choices, separated by commas.`);
   let lv = null; if (d.nt) lv = d.nt.lv; else if (window.__esu) { lv = askLevels(d.test ? "test" : "worksheet"); if (lv === null) return say("Not sent."); }
   const id = "w" + Date.now().toString(36);
-  const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [], ...(+q.w > 1 ? { w: +q.w } : {}) }));
+  const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [], ...(Math.round(+q.w) > 1 ? { w: Math.round(+q.w) } : {}) }));
   try {
     await setDoc(bdoc("workkey", id), { answers: qs.map(q => q.key.trim()) });
     await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, att: (d.nt && d.nt.att) || 1, min: d.tMin, warn: d.tWarn, one: !!d.tOne, hold: d.tHold !== false, from: d.tFrom ? new Date(d.tFrom).getTime() : 0, to: d.tTo ? new Date(d.tTo).getTime() : 0 } } : {}) });
@@ -351,7 +356,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208n"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208o"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");
