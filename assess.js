@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1208f";
-import { openNewTest } from "./newtest.js?v=1208f";
-import { openLive } from "./live.js?v=1208f";
-import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1208f";
+import { openWork, markOf } from "./teacherwork.js?v=1208g";
+import { openNewTest } from "./newtest.js?v=1208g";
+import { openLive } from "./live.js?v=1208g";
+import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1208g";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 
@@ -42,6 +42,7 @@ function testList() {
 /* ---------- Test Center: every test in three groups (coming soon / ongoing / done) ---------- */
 const fmtT = t => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const inT = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h"; };
+let editId = null;
 function centerView() {
   const now = Date.now(), soon = [], on = [], done = [];
   tests.forEach(x => { const T = x.t || {}; (T.from && now < T.from ? soon : T.to && now > T.to ? done : on).push(x); });
@@ -54,7 +55,9 @@ function centerView() {
       : k === "on" ? (T.to ? "Closes <b>" + fmtT(T.to) + "</b> · " + inT(T.to - now) + " left" : "No closing time") + " · " + of(x) + " handed in"
       : "Closed " + fmtT(T.to) + " · " + of(x) + " handed in · " + (x.released ? "marks released" : "marks hidden");
     const rel = k === "soon" ? "" : `<button class="ghost small" type="button" data-as="do" data-id="${esc(x.id)}" data-on="${x.released ? 0 : 1}">${x.released ? "Hide marks" : "Release marks"}</button>`;
-    return `<div class="tc-row"><div><b>${esc(x.title)}</b><small>${x.html ? "HTML" : "Typed"} · ${who} · ${T.min || 30} min · ${T.att || 1} attempt(s)</small><span class="tc-when">${when}</span></div><div class="tc-acts">${rel}<button class="ghost small" type="button" data-as="del" data-id="${esc(x.id)}">Delete</button></div></div>`;
+    const loc = ms => { if (!ms) return ""; const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+    const ed = editId === x.id ? `<div class="tc-ed" style="flex-basis:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding-top:8px"><label>Opens<br><input id="tcFrom" type="datetime-local" value="${loc(T.from)}"></label><label>Closes<br><input id="tcTo" type="datetime-local" value="${loc(T.to)}"></label><button class="primary small" type="button" data-as="sched-save" data-id="${esc(x.id)}">Save</button><button class="ghost small" type="button" data-as="sched-x">Cancel</button></div>` : "";
+    return `<div class="tc-row"><div><b>${esc(x.title)}</b><small>${x.html ? "HTML" : "Typed"} · ${who} · ${T.min || 30} min · ${T.att || 1} attempt(s)</small><span class="tc-when">${when}</span></div><div class="tc-acts"><button class="ghost small" type="button" data-as="sched" data-id="${esc(x.id)}">Schedule</button>${rel}<button class="ghost small" type="button" data-as="del" data-id="${esc(x.id)}">Delete</button></div>${ed}</div>`;
   };
   const sec = (key, title, list, empty) => `<section class="tc-sec tc-${key}"><h4>${title} <span>${list.length}</span></h4>${list.length ? list.map(x => row(x, key)).join("") : '<p class="tc-none">' + empty + "</p>"}</section>`;
   return '<button class="ghost small" type="button" data-as="home" style="margin-bottom:8px">← Back</button><h3 style="margin:0 0 4px;color:#0c2a5e">Test Center</h3><p class="as-lead" style="margin-bottom:12px">All your tests in one place. It updates by itself every half minute.</p>'
@@ -82,6 +85,15 @@ function ui() {
     if (a === "tests") { view = a; msg = ""; paint(); try { await loadTests(true); } catch {} return paint(); }
     if (a === "center") { view = a; msg = ""; window.__asCenter = true; paint(); try { await loadTests(true); } catch {} return paint(); }
     if (a === "home") { view = a; msg = ""; window.__asCenter = false; return paint(); }
+    if (a === "sched") { editId = b.dataset.id; return paint(); }
+    if (a === "sched-x") { editId = null; return paint(); }
+    if (a === "sched-save") {
+      const x = tests.find(t => t.id === b.dataset.id); if (!x) return;
+      const f = modal.querySelector("#tcFrom").value, t2 = modal.querySelector("#tcTo").value, from = f ? new Date(f).getTime() : 0, to = t2 ? new Date(t2).getTime() : 0;
+      if (from && to && to <= from) { msg = "Closing time must be after opening time."; return paint(); }
+      try { const T = { ...(x.t || {}), from, to }; await updateDoc(bdoc("work", x.id), { test: T }); x.t = T; editId = null; testsAt = 0; msg = "Schedule saved ✓"; } catch (er) { msg = "Could not save: " + ((er && (er.code || er.message)) || "error"); }
+      return paint();
+    }
     if (a === "del") { const x = tests.find(t => t.id === b.dataset.id); if (!x || !confirm(`Delete "${x.title}"? Students will not see it any more and their answers are lost.`)) return; try { await deleteDoc(bdoc("work", x.id)); tests = tests.filter(t => t !== x); testsAt = 0; msg = "Deleted."; } catch (er) { msg = "Could not delete."; } return paint(); }
     if (a === "rel") { view = "rel"; msg = "Loading…"; paint(); try { await loadTests(); msg = ""; } catch { msg = "Could not load."; } return paint(); }
     if (a === "do") {
@@ -99,6 +111,6 @@ function ui() {
 }
 export async function openAssess(v, m) { ui(); view = v || "home"; msg = m || ""; window.__asCenter = view === "center"; paint(); modal.hidden = false; if (view === "tests" || view === "center") { try { await loadTests(true); } catch {} paint(); } }
 // the Test Center keeps itself current: a test moves from "coming soon" to "ongoing" to "done" by the clock
-setInterval(() => { if (modal && !modal.hidden && view === "center") loadTests(true).then(paint, paint); }, 30000);
+setInterval(() => { if (modal && !modal.hidden && view === "center" && !editId) loadTests(true).then(paint, paint); }, 30000);
 window.__openAssessTests = () => openAssess("tests");
 window.__ntDone = m => openAssess("tests", m);
