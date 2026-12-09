@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1208o";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208o";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208o";
-import { autoMail, sendTo } from "./mailer.js?v=1208o";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208o";
+import { askLevels } from "./levels.js?v=1208p";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208p";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208p";
+import { autoMail, sendTo } from "./mailer.js?v=1208p";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208p";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -356,7 +356,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208o"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208p"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");
@@ -418,4 +418,5 @@ async function downloadTemplate() {
   } catch (e) { const m = $("wkMsg"); if (m) m.textContent = "Could not make the template: " + (e.message || e); }
 }
 
-export async function markOf(w, sub) { if (!keys.has(w.id)) { try { const k = await getDoc(bdoc("workkey", w.id)); keys.set(w.id, (k.exists() && k.data().answers) || []); } catch {} } const r = score(w, sub); return { r: r.right, n: r.n }; }
+export async function markOf(w, sub) { if (!keys.has(w.id)) { try { const k = await getDoc(bdoc("workkey", w.id)); keys.set(w.id, (k.exists() && k.data().answers) || []); } catch {} } if (!w.questions) { let f = allW.find(y => y.id === w.id) || rawW.find(y => y.id === w.id); if (!f) { try { const d = await getDoc(bdoc("work", w.id)); f = d.exists() ? { id: w.id, ...d.data() } : null; } catch {} } if (f) w = f; }   // the marks use the questions' weights ("3 marks"), so the full test is needed
+  const r = score(w, sub); return { r: r.right, n: r.n }; }
