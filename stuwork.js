@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1208l";
-import { playerOf, catalog } from "./islandmap.js?v=1208l";
-import { SCR, layer, rt } from "./screenpen.js?v=1208l";
-import { logEv } from "./presence.js?v=1208l";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1208l";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1208m";
+import { playerOf, catalog } from "./islandmap.js?v=1208m";
+import { SCR, layer, rt } from "./screenpen.js?v=1208m";
+import { logEv } from "./presence.js?v=1208m";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1208m";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,32 +59,36 @@ function draw() {
   const box = $("work"); if (!box) return;
   const w = works.find(x => x.id === openId);
   if (w && (!mine.has(w.id) || retry.has(w.id))) return drawSheet(box, w);
-  const list = works.filter(x => x.open !== false || mine.has(x.id));
+  const homeOnly = document.documentElement.getAttribute("data-sn") === "home";   // Home shows only what was posted today; everything older lives in My work
+  const sameDay = ms => !!ms && new Date(ms).toDateString() === new Date().toDateString();
+  const startOf = w => { const o = liveOpen[w.id] || {}, k = Object.keys(o).find(c => c.toUpperCase() === String((me && me.cls) || "").trim().toUpperCase()); return typeof o[k] === "number" ? o[k] : (w.created || 0); };
+  const dayOfStr = t => { const m = String(t || "").match(/(\d{1,2})\s+([A-Za-z]{3})\w*\s+(\d{4})/); return m ? new Date(m[1] + " " + m[2] + " " + m[3]).getTime() : 0; };
+  const listAll = works.filter(x => x.open !== false || mine.has(x.id)), list = homeOnly ? listAll.filter(x => sameDay(x.created)) : listAll;
   const sheets = list.map(x => { const s = mine.get(x.id);
     return `<div class="wk-card${s ? " done" : ""}"><div><b>${esc(x.title)}</b><small>${x.test && x.test.on ? `<b>TEST · ${x.test.min} minutes</b>` : "Worksheet"} · ${(x.questions || []).length} questions${s ? ` · handed in ${esc(when(s.at))}` : ""}</small></div>
       ${s ? `<span class="wk-tick">${s.rel ? `Mark ${s.rel.r} / ${s.rel.n}` : x.test && x.test.hold ? "Handed in ✓ · mark comes later" : "Done ✓"}</span>${x.test && x.test.on && (x.test.att || 1) > (s.tn || 1) && winOf(x) !== 2 && !s.rel ? `<button class="ghost small" type="button" data-wkact="retry" data-id="${x.id}">Attempt ${(s.tn || 1) + 1} of ${x.test.att}</button>` : ""}` : (w0 => w0 === 1 ? `<small>Opens ${esc(new Date(x.test.from).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small>` : w0 === 2 ? `<small>Closed</small>` : `<button class="primary small" type="button" data-wkact="open" data-id="${x.id}">${x.test && x.test.on ? "Start test" : "Start"}</button>`)(winOf(x))}</div>`; }).join("");
-  const gcards = lessons.flatMap(l => l.games.map(g => ({ g, l })));
+  const gcardsAll = lessons.flatMap(l => l.games.map(g => ({ g, l }))), gcards = homeOnly ? gcardsAll.filter(x => sameDay(dayOfStr(x.l.date))) : gcardsAll;
   const games = gcards.length ? `<div class="wk-games">${gcards.map(({ g, l }) => { const a = played.get(g.id), p = a && (a.r + a.w) ? Math.round(100 * a.r / (a.r + a.w)) : null;
     return `<button class="wk-game${a ? " done" : ""}" type="button" data-wkact="game" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small><small>${esc(l.title)} · ${esc(l.date)}</small>${a ? `<span class="wk-tick">${p}% ✓</span>` : ""}</button>`; }).join("")}</div>` : "";
   const xpNote = k => { const r = lxs[k] || {}; return `<small class="wk-xpnote">${r.perfect ? "⭐ +200 XP earned: all correct!" : r.done ? "✓ +100 XP earned. Get the worksheet 100% right for +100 more." : "Finish everything for +100 XP. Get the worksheet 100% right for +100 more."}</small>`; };
   const agPart = (g, l) => `<span class="wk-tick" style="margin-left:6px;opacity:${agPlays.has(g) ? 1 : .35}">${agPlays.has(g) ? "✓ " : ""}${l}</span>`;
-  const lv = liveList().filter(w => !w.il), ils = liveList().filter(w => w.il);
+  const lvAll = liveList().filter(w => !w.il), ilsAll = liveList().filter(w => w.il), lv = homeOnly ? lvAll.filter(w => sameDay(startOf(w))) : lvAll, ils = homeOnly ? ilsAll.filter(w => sameDay(startOf(w))) : ilsAll;
   const liveCards = lv.map(w => w.pages ? `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <small>${esc(w.desc || "")}</small><div class="wk-games">${w.pages.map(([f, l], k) => `<button class="wk-game" type="button" data-wkact="live" data-id="${esc(w.id)}" data-p="${k}"><b>${esc(l)}</b></button>`).join("")}</div></div>` : `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div>
       <div class="wk-games">${w.up ? `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>Open the worksheet</b><small>${esc(w.desc)}</small>${agPlays.has(w.id + "-ws") ? (sb => sb && sb.rel ? `<span class="wk-tick">Mark ${sb.rel.r} / ${sb.rel.n}</span>` : w.test && w.test.hold ? '<span class="wk-tick">Handed in ✓ · mark comes later</span>' : '<span class="wk-tick">Done ✓</span>')(mine.get(w.id)) : ""}</button>` : `<button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${w.games ? "Examples, games and worksheet" : w.noWs ? "Worked example" : "Worked examples, then a worksheet"}</b><small>${esc(w.desc || "Go through the worked examples first. Then the worksheet opens.")}</small>${w.noWs ? "" : xpNote(w.xp || w.id)}
       <span>${agPart(w.id + "-examples", "Examples")}${(w.games || []).map(([k, l]) => agPart(w.id + "-" + k, l)).join("")}${w.noWs ? "" : agPart(w.id + "-ws", "Worksheet")}</span></button>`}</div></div>`).join("");
   const matCard = (() => {
-    if (!materials.length) return "";
+    if (!materials.length || homeOnly) return "";
     return `<section class="card wk-box mt-box"><h3>My material</h3>` + materials.map((m, i) => {
       const ls = m.units.flatMap(u => u.lessons || []), have = ls.filter(l => (l.links || []).length).length;
       return `<details class="mt-list"${i === 0 ? " open" : ""}><summary><b>${esc(m.title || "Quarter 2")}</b><small>${have} of ${ls.length} lessons ready</small></summary>
         ${m.units.map(u => `<h4 class="mt-un">${esc(u.title)}</h4>${(u.lessons || []).map(l => { const L = (l.links || []).filter(k => /^https?:\/\//i.test(k.url));
           return `<div class="mt-ls${L.length ? " ok" : ""}"><span class="mt-n">${esc(l.code)}</span><div><b>${esc(l.title)}</b>${L.length ? `<div class="mt-lk">${L.map(k => `<a class="mt-a" href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a>`).join("")}</div>` : `<small>Coming soon</small>`}</div></div>`; }).join("")}`).join("")}</details>`; }).join("") + `</section>`;
   })();
-  const pend = list.filter(x => !mine.has(x.id)).length
-    + lv.filter(w => !agPlays.has(w.id + "-ws")).length + gcards.filter(x => !played.has(x.g.id)).length;
+  const pend = listAll.filter(x => !mine.has(x.id)).length
+    + lvAll.filter(w => !agPlays.has(w.id + "-ws")).length + gcardsAll.filter(x => !played.has(x.g.id)).length;
   const cwN = (sheets ? 1 : 0) + lv.length + (gcards.length ? 1 : 0);
-  const ilPend = ils.filter(w => !agPlays.has(w.id + "-ws")).length;
+  const ilPend = ilsAll.filter(w => !agPlays.has(w.id + "-ws")).length;
   const ilCard = ils.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ils.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
   const nudge = pend && remindOn ? `<button class="cw-nudge" type="button" data-wkact="jump"><span class="cw-dot">${pend}</span> Your teacher says: you have ${pend === 1 ? "1 missing classwork" : pend + " missing classwork"}. Please finish ${pend === 1 ? "it" : "them"}. Tap to open.</button>` : "";
   const ttcCard = isEsu ? `<section class="card wk-box" id="ttcBox"><button type="button" class="wk-game" data-wkact="ttc" style="width:100%;text-align:center"><b style="font-size:22px">🔢 TIMES TABLE CENTER</b><small>Pick a table (1 to 12) and play games: quiz, speed rush, balloons and more.</small></button></section>` : "";
@@ -92,7 +96,7 @@ function draw() {
     <div class="cw-scroll">${liveCards}
     ${sheets ? `<div class="wk-list">${sheets}</div>` : ""}
     ${games}</div>${cwN > 1 ? `<small class="cw-hint">Scroll down inside the box to see more ↓</small>` : ""}
-    ${!sheets && !games && !lv.length ? `<p class="none">Nothing to do right now. Your teacher's work will appear here.</p>` : ""}</section>`;
+    ${!sheets && !games && !lv.length ? `<p class="none">${homeOnly ? "Nothing new today. Older work is in My work." : "Nothing to do right now. Your teacher's work will appear here."}</p>` : ""}</section>`;
 }
 /* ---------- Test mode: full screen, timer, shuffled questions, warnings when the student leaves the page ---------- */
 const hashSeed = str => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
@@ -325,7 +329,7 @@ window.addEventListener("message", e => { if (e.origin === location.origin && e.
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-wkact]"); if (!b) return;
   const a = b.dataset.wkact;
-  if (a === "ttc") { import("./ttc.js?v=1208l").then(m => m.openTTC()).catch(() => toast("Could not open it. Try again.")); return; }
+  if (a === "ttc") { import("./ttc.js?v=1208m").then(m => m.openTTC()).catch(() => toast("Could not open it. Try again.")); return; }
   if (a === "retry") { retry.add(b.dataset.id); openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "open") { openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "back") { openId = ""; draw(); }
@@ -354,3 +358,5 @@ setInterval(async () => {
   try { await load(); } catch { return; }
   if (JSON.stringify(liveList().map(w => w.id)) !== before) draw();
 }, 45000);
+// Home <-> My work: redraw so Home shows only today's new things
+try { new MutationObserver(() => { try { if ($("work") && $("work").children.length !== undefined) draw(); } catch {} }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-sn"] }); } catch {}
