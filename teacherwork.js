@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1208i";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208i";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208i";
-import { autoMail, sendTo } from "./mailer.js?v=1208i";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208i";
+import { askLevels } from "./levels.js?v=1208j";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208j";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208j";
+import { autoMail, sendTo } from "./mailer.js?v=1208j";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208j";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13,13 +13,14 @@ const norm = s => String(s ?? "").trim().toLowerCase().replace(/\s+/g, "").repla
 const same = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y) return true; const n = Number(x), m = Number(y); return x !== "" && !isNaN(n) && !isNaN(m) && Math.abs(n - m) < 1e-9; };
 const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
-let works = [], allW = [], subs = [], keys = new Map(), view = "list", cur = null, draft = null, gmode = false;
+let rawW = [], works = [], allW = [], subs = [], keys = new Map(), view = "list", cur = null, draft = null, gmode = false;
 
 async function load() {
   const [w, s, k] = await Promise.all([getDocs(bcol("work")), getDocs(bcol("subs")), getDocs(bcol("workkey"))]);
   works = allW = w.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.kind !== "material" && x.kind !== "announcement" && x.kind !== "funpark" && x.kind !== "liveopen" && x.kind !== "remind" && x.kind !== "calcoff" && x.kind !== "esugames" && x.kind !== "mylessons" && x.kind !== "htmlws").sort((a, b) => (b.created || 0) - (a.created || 0));
   works = allW.filter(x => !!x.esu === !!window.__esu);   // ESU work lives in its own tab: the normal lists never show it, the ESU tab shows only it
-  setUploaded(w.docs.map(d => ({ id: d.id, ...d.data() })));
+  rawW = w.docs.map(d => ({ id: d.id, ...d.data() }));
+  setUploaded(rawW);
   subs = s.docs.map(d => ({ id: d.id, ...d.data() }));
   keys = new Map(k.docs.map(d => [d.id, d.data().answers || []]));
   try { const rd = w.docs.find(d => d.id === "remind"); remindAt = (rd && rd.data().at) || {}; } catch { remindAt = {}; }
@@ -239,7 +240,9 @@ export async function gradeData() {
   await load();
   const lws = LIVE_WS.filter(lw => liveClasses(lw).length).map(lw => ({ id: "live:" + lw.id, classes: liveClasses(lw), graded: false, created: Math.max(0, ...liveClasses(lw).map(c => liveStart(lw, c))), title: lw.title }));
   const lsubs = []; LIVE_WS.forEach(lw => liveStudents(lw).forEach(s => { if (livePlays(lw, s.id).length) lsubs.push({ wid: "live:" + lw.id, sid: s.id, right: 0, n: 0 }); }));
-  return { works: allW.map(w => ({ id: w.id, classes: w.classes || [], graded: !!w.graded, created: w.created || 0, title: w.title })).concat(lws),
+  const tests = rawW.filter(x => x.title && x.test && x.test.on).map(w => ({ id: w.id, classes: w.classes || [], created: w.created || 0, title: w.title, max: (w.test && w.test.max) || 30 }));
+  const tsubs = []; subs.forEach(x => { const w = rawW.find(y => y.id === x.wid); if (!w || !(w.test && w.test.on)) return; let f = 0; if (w.kind === "htmlws") { const h = x.hr || {}; const n = (h.r || 0) + (h.w || 0); f = n ? (h.r || 0) / n : 0; } else if (x.answers) { const sc = score(w, x); f = sc.n ? sc.right / sc.n : 0; } const o = tsubs.find(y => y.wid === x.wid && y.sid === x.sid); if (o) o.f = Math.max(o.f, f); else tsubs.push({ wid: x.wid, sid: x.sid, f }); });
+  return { tests, tsubs, works: allW.map(w => ({ id: w.id, classes: w.classes || [], graded: !!w.graded, test: !!(w.test && w.test.on), created: w.created || 0, title: w.title })).concat(lws),
     subs: lsubs.concat(subs.map(x => { const w = allW.find(y => y.id === x.wid); const sc = w && x.answers ? score(w, x) : null; return { wid: x.wid, sid: x.sid, right: sc ? sc.right : 0, n: sc ? sc.n : 0 }; })) };
 }
 
@@ -347,7 +350,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208i"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208j"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

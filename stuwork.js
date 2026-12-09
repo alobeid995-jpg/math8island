@@ -1,9 +1,9 @@
 // "My classwork" on the student page: worksheets from the teacher, and (for the 9S boys) the lesson games.
-import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1208i";
-import { playerOf, catalog } from "./islandmap.js?v=1208i";
-import { SCR, layer, rt } from "./screenpen.js?v=1208i";
-import { logEv } from "./presence.js?v=1208i";
-import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1208i";
+import { fs, doc, getDoc, setDoc, collection, getDocs, query, where } from "./fb.js?v=1208j";
+import { playerOf, catalog } from "./islandmap.js?v=1208j";
+import { SCR, layer, rt } from "./screenpen.js?v=1208j";
+import { logEv } from "./presence.js?v=1208j";
+import { LIVE_WS, isLive, liveScope, setUploaded, withBridge, reportsItself, WATCH_JS } from "./liveworks.js?v=1208j";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -11,7 +11,7 @@ const when = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "
 let materials = [], lxs = {}, P = null, base = [], works = [], mine = new Map(), openId = "", me = null, toast = () => {};
 const okLv = x => !Array.isArray(x.lv) || (!!me && me.esuLevel > 0 && x.lv.includes(me.esuLevel));   // work with levels shows only to ESU students of those levels
 let gameLv = {};
-let liveOpen = {}, player = "", lessons = [], played = new Map(), showAll = false, agPlays = new Set(), isAG = false, isEL = false, isSB = false;
+let isEsu = false, liveOpen = {}, player = "", lessons = [], played = new Map(), showAll = false, agPlays = new Set(), isAG = false, isEL = false, isSB = false;
 
 export async function initWork(profile, getMe, toastFn) {
   P = profile; base = profile.tid ? ["teachers", profile.tid] : []; liveScope(!profile.tid); toast = toastFn || toast;
@@ -42,6 +42,7 @@ async function load() {
   if (liveList().length) { try { const pl = await getDocs(query(collection(fs, ...base, "plays"), where("sid", "==", P.sid))); let rt = {}; try { const sd = await getDoc(doc(fs, ...base, "students", P.sid)); rt = (sd.exists() && sd.data().rt) || {}; lxs = (sd.exists() && sd.data().lx) || {}; } catch {}
       agPlays = new Set(pl.docs.map(d => d.data()).filter(v => (v.u || v.t || 0) > (rt[v.g] || 0)).map(v => v.g)); } catch {} }
   const gl = (me.esuLevel > 0 ? me.esuLevel : 0) || (player ? 1 : 0);
+  isEsu = !!gl;
   if (gl) {
     try {
       const c = await catalog(), grp = (c.players.find(x => x.id === player) || {}).group;
@@ -86,7 +87,8 @@ function draw() {
   const ilPend = ils.filter(w => !agPlays.has(w.id + "-ws")).length;
   const ilCard = ils.length ? `<section class="card wk-box cw-box" id="ilBox"><h3>My Interactive Lessons${ilPend ? ` <span class="cw-badge">${ilPend} to do</span>` : ` <span class="cw-badge ok">All done ✓</span>`}</h3><div class="cw-scroll">${ils.map(w => `<div class="wk-lesson"><div class="wk-lh"><b>${esc(w.title)}</b><small>${esc(w.sub || "")}</small></div><small>${esc(w.desc)}</small><div class="wk-games"><button class="wk-game${agPlays.has(w.id + "-ws") ? " done" : ""}" type="button" data-wkact="live" data-id="${esc(w.id)}"><b>${agPlays.has(w.id + "-ws") ? "Open the lesson again" : "Start the lesson"}</b><small>Example → Practice → Worksheet</small>${agPlays.has(w.id + "-ws") ? '<span class="wk-tick">Done ✓</span>' : ""}</button></div></div>`).join("")}</div></section>` : "";
   const nudge = pend && remindOn ? `<button class="cw-nudge" type="button" data-wkact="jump"><span class="cw-dot">${pend}</span> Your teacher says: you have ${pend === 1 ? "1 missing classwork" : pend + " missing classwork"}. Please finish ${pend === 1 ? "it" : "them"}. Tap to open.</button>` : "";
-  box.innerHTML = nudge + ilCard + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>My classwork${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
+  const ttcCard = isEsu ? `<section class="card wk-box" id="ttcBox"><button type="button" class="wk-game" data-wkact="ttc" style="width:100%;text-align:center"><b style="font-size:22px">🔢 TIMES TABLE CENTER</b><small>Pick a table (1 to 12) and play games: quiz, speed rush, balloons and more.</small></button></section>` : "";
+  box.innerHTML = nudge + ttcCard + ilCard + matCard + `<section class="card wk-box cw-box" id="cwBox"><h3>My classwork${pend ? ` <span class="cw-badge">${pend} to do</span>` : cwN ? ` <span class="cw-badge ok">All done ✓</span>` : ""}</h3>
     <div class="cw-scroll">${liveCards}
     ${sheets ? `<div class="wk-list">${sheets}</div>` : ""}
     ${games}</div>${cwN > 1 ? `<small class="cw-hint">Scroll down inside the box to see more ↓</small>` : ""}
@@ -323,6 +325,7 @@ window.addEventListener("message", e => { if (e.origin === location.origin && e.
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-wkact]"); if (!b) return;
   const a = b.dataset.wkact;
+  if (a === "ttc") { import("./ttc.js?v=1208j").then(m => m.openTTC()).catch(() => toast("Could not open it. Try again.")); return; }
   if (a === "retry") { retry.add(b.dataset.id); openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "open") { openId = b.dataset.id; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "back") { openId = ""; draw(); }
