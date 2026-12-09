@@ -232,7 +232,7 @@
         { k: "h:wbc", label: "Notebook: daily record", go: function () { hub("wbc"); } },
         { k: "h:books", label: "Notebook: submission", go: function () { hub("books"); } },
         { k: "h:marks", label: "Marks", go: function () { hub("marks"); } },
-        { k: "h:grades", label: "Grades /10", go: function () { hub("grades"); } },
+        { k: "h:grades", label: "Grades book", go: function () { hub("grades"); } },
         { k: "h:insights", label: "Insights", go: function () { hub("insights"); } },
         { k: "a:pg", label: "Students progress", go: function () { press("islandBtn"); } }] },
       { k: "rewards", label: "Rewards", sub: [

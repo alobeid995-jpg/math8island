@@ -1929,7 +1929,7 @@ function renderTools() {
 function renderHub() {
   const el = $("hubView");
   const on = window.__featOn || (() => true);
-  const tabs = [["insights", "Insights"], ["att", "Attendance"], ["hw", "Homework"], ["marks", "Marks"], ["grades", "Grades /10"], ["wbc", "Notebook / Workbook classwork"], ["books", "Notebook submission"], ["seats", "Seat plan"], ["groups", "Group maker"]].filter(([k]) => k === "groups" ? on("groups") : k === "wbc" ? on("hub_books") : on("hub_" + k));
+  const tabs = [["insights", "Insights"], ["att", "Attendance"], ["hw", "Homework"], ["marks", "Marks"], ["grades", "Grades book"], ["wbc", "Notebook / Workbook classwork"], ["books", "Notebook submission"], ["seats", "Seat plan"], ["groups", "Group maker"]].filter(([k]) => k === "groups" ? on("groups") : k === "wbc" ? on("hub_books") : on("hub_" + k));
   if (!tabs.some(([k]) => k === hubTab)) hubTab = tabs.length ? tabs[0][0] : "none";
   const chips = hubTab === "insights" ? "" : `<div class="shop-tabs hub-cls" role="group" aria-label="Class">${CLASSES.map(c => `<button class="shop-tab" data-act="hubCls" data-cls="${c}" aria-pressed="${c === cls}">${c} <small>${students.filter(s => s.cls === c).length}</small></button>`).join("")}</div>`;
   let body = "";
@@ -1993,7 +1993,7 @@ function hubHw() {
     ${list.length ? `<div class="tlist">${list.map(([id, d]) => { const t = hwStats(d); return `<button class="titem" data-act="hwOpen" data-h="${id}" aria-pressed="${id === open}"><b>${esc(d.title)}</b><span>due ${shortDay(d.due)} · ${t.done + t.late}/${t.total - t.exc} handed in${d.xpDone ? " · XP applied" : ""}</span></button>`; }).join("")}</div>` : `<div class="none">No tasks yet for ${cls}.</div>`}</section>${det}`;
 }
 
-/* ---------- Grades /10: participation, behaviour, classwork, graded worksheet (teacher only) ---------- */
+/* ---------- Grades book: participation, behaviour, classwork, graded worksheet (teacher only) ---------- */
 /* School quarters 2026-27 (Q1+Q2 = first semester, Q3+Q4 = second). Reports use a whole quarter as the period. */
 const QUARTERS = [{ k: "Q1", from: "2026-08-30", to: "2026-10-22" }, { k: "Q2", from: "2026-11-01", to: "2027-01-28" }, { k: "Q3", from: "2027-02-01", to: "2027-03-31" }, { k: "Q4", from: "2027-04-04", to: "2027-06-24" }];
 const quarterNow = () => { const t = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); return QUARTERS.find(q => t >= q.from && t <= q.to) || QUARTERS.find(q => t < q.from) || QUARTERS[3]; };
@@ -2066,7 +2066,7 @@ function hubGrades() {
 
 function grLoadLib() {
   if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208h"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208i"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
 }
 async function grXlsx(btn) {
   const keep = cls;
@@ -2172,7 +2172,7 @@ function hubWbc() {
   return `<section class="card"><div class="hub-bar"><button class="ghost small" data-act="bkDay" data-n="-1" aria-label="Previous day">‹</button><input type="date" id="bkDate" value="${bkDate}"><button class="ghost small" data-act="bkDay" data-n="1" aria-label="Next day">›</button>${isT ? "" : `<button class="ghost small" data-act="bkToday">Today</button>`}</div>
     <h3>Notebook / Workbook classwork · ${dayLabel(bkDate)} · ${cls}</h3>
     <div class="rep-sum"><div class="g"><b>${cnt("y")}</b><span>done</span></div><div style="color:var(--gold)"><b>${cnt("p")}</b><span>still working</span></div><div class="r"><b>${cnt("n")}</b><span>not done</span></div><div><b>${list.length - cnt("y") - cnt("p") - cnt("n")}</b><span>not marked</span></div></div>
-    <p class="rep-note">During the lesson: who is solving the classwork in the notebook or workbook. <b>Done</b> counts in the Classwork mark in Grades /10 (finishing gives the full mark). Students see nothing here.</p>
+    <p class="rep-note">During the lesson: who is solving the classwork in the notebook or workbook. <b>Done</b> counts in the Classwork mark in Grades book (finishing gives the full mark). Students see nothing here.</p>
     ${readOnly ? "" : `<div class="sbtns" style="justify-content:flex-start;margin:0"><button class="primary small" data-act="wbAll">Mark everyone done</button><button class="ghost small" type="button" data-nm="wbc">✉ Email the ones not done</button></div>`}
     <div class="hlist">${list.map(s => hubStudentRow(s, `<span class="seg"><button class="sg d" data-act="wbSet" data-id="${s.id}" data-v="y" aria-pressed="${val(s) === "y"}">✓ Done</button><button class="sg l" data-act="wbSet" data-id="${s.id}" data-v="p" aria-pressed="${val(s) === "p"}">⏳ Still working</button><button class="sg a" data-act="wbSet" data-id="${s.id}" data-v="n" aria-pressed="${val(s) === "n"}">✗ Not done</button></span>`)).join("") || `<p class="none">No students in ${cls}.</p>`}</div>${subBar("wbc", "Submit classwork", list.length - cnt("y") - cnt("p") - cnt("n"))}</section>`;
 }

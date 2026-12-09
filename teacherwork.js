@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1208h";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208h";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208h";
-import { autoMail, sendTo } from "./mailer.js?v=1208h";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208h";
+import { askLevels } from "./levels.js?v=1208i";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208i";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208i";
+import { autoMail, sendTo } from "./mailer.js?v=1208i";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208i";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,7 +58,7 @@ function render() {
   if (view === "list") {
     if (gmode) { const gw = works.filter(x => x.graded), thead = `<thead><tr><th>Worksheet</th><th>Classes</th><th>Handed in</th><th></th></tr></thead>`;
       b.innerHTML = `<h3>Graded worksheets</h3>
-      <p class="noprint">The marked assessments, once or twice a quarter. Every mistake loses marks: the mark is the number right out of the number of questions, scaled to 10, and it goes in Grades /10 as <b>Graded worksheet</b>. (Classwork and live worksheets are different: finishing them gives the full mark.)</p>
+      <p class="noprint">The marked assessments, once or twice a quarter. Every mistake loses marks: the mark is the number right out of the number of questions, scaled to 10, and it goes in Grades book as <b>Graded worksheet</b>. (Classwork and live worksheets are different: finishing them gives the full mark.)</p>
       <div class="lg-bar"><button class="primary" type="button" data-wk="newg">+ New graded worksheet</button><button class="ghost" type="button" data-wk="close">Close</button></div>
       ${gw.length ? `<table class="lg-tbl wk-list">${thead}<tbody>${gw.map(x => { const all = stuOf(x), done = all.filter(s => subOf(x, s.id)).length, hasKey = (keys.get(x.id) || []).some(Boolean);
         return `<tr><td><b>${esc(x.title)}</b><br><small>${(x.questions || []).length} questions · ${esc(when(x.created))}${x.open === false ? " · <b>closed</b>" : ""}${hasKey ? "" : ' · <b style="color:#b3261e">no answer key: add correct answers or it cannot be marked</b>'}</small></td><td>${esc((x.classes || []).join(", "))}</td><td>${done} / ${all.length}</td>
@@ -347,7 +347,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208h"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208i"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");

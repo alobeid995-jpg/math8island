@@ -59,7 +59,7 @@ export const FEATURES = [
   { key: "hub_att", cat: "hub", def: true, label: "Hub: Attendance", what: "", css: [] },
   { key: "hub_hw", cat: "hub", def: true, label: "Hub: Homework", what: "", css: [] },
   { key: "hub_marks", cat: "hub", def: true, label: "Hub: Marks", what: "Test marks", css: [] },
-  { key: "hub_grades", cat: "hub", def: true, label: "Hub: Grades /10", what: "Participation, behaviour and classwork grades", css: [] },
+  { key: "hub_grades", cat: "hub", def: true, label: "Hub: Grades book", what: "Participation, behaviour and classwork grades", css: [] },
   { key: "grades_xlsx", cat: "hub", def: true, label: "Grades Excel export", what: "Download the formatted grades file", css: ["[data-act=grXlsx]"] },
   { key: "hub_books", cat: "hub", def: true, label: "Hub: Notebooks", what: "", css: [] },
   { key: "hub_seats", cat: "hub", def: true, label: "Hub: Seat plan", what: "", css: [] },
