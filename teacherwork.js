@@ -1,11 +1,11 @@
 // Classwork for the teacher: make a worksheet, send it to classes, collect and export the answers.
 // Worksheets live in <base>/work, the answer key in <base>/workkey (students never read it),
 // and each student's submission in <base>/subs/<worksheet>_<student>.
-import { askLevels } from "./levels.js?v=1208m";
-import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208m";
-import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208m";
-import { autoMail, sendTo } from "./mailer.js?v=1208m";
-import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208m";
+import { askLevels } from "./levels.js?v=1208n";
+import { getDocs, setDoc, updateDoc, deleteDoc, getDoc, bcol, bdoc, query, where } from "./fb.js?v=1208n";
+import { SCR, COLORS, layer, rt, token } from "./screenpen.js?v=1208n";
+import { autoMail, sendTo } from "./mailer.js?v=1208n";
+import { LIVE_WS, isLive, setUploaded } from "./liveworks.js?v=1208n";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,8 +46,9 @@ const tText = t => t ? `${t.w} warning${t.w === 1 ? "" : "s"}${t.r === "locked" 
 const tTitle = t => t ? (t.l || []).map(x => `${Math.floor(x.t / 60)}:${String(x.t % 60).padStart(2, "0")} ${tKind[x.k] || x.k}`).join("\n") : "";
 function score(w, sub) {
   const key = keys.get(w.id) || [], marked = key.map((k, i) => k ? same(sub.answers[i], k) : null);
-  const n = marked.filter(x => x !== null).length;
-  return { marked, right: marked.filter(x => x === true).length, n };
+  const wt = i => Math.max(1, +((w.questions || [])[i] || {}).w || 1);   // marks per question ("(3 marks)" in the imported file); default 1
+  const n = marked.reduce((a, x, i) => a + (x !== null ? wt(i) : 0), 0);
+  return { marked, right: marked.reduce((a, x, i) => a + (x === true ? wt(i) : 0), 0), n };
 }
 
 /* ---------- views ---------- */
@@ -154,7 +155,7 @@ async function saveDraft() {
   for (const [i, q] of qs.entries()) if (q.type === "mc" && q.opts.split(",").map(x => x.trim()).filter(Boolean).length < 2) return say(`Question ${i + 1}: give at least two choices, separated by commas.`);
   let lv = null; if (d.nt) lv = d.nt.lv; else if (window.__esu) { lv = askLevels(d.test ? "test" : "worksheet"); if (lv === null) return say("Not sent."); }
   const id = "w" + Date.now().toString(36);
-  const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [] }));
+  const questions = qs.map(q => ({ q: q.q.trim(), type: q.type, opts: q.type === "mc" ? q.opts.split(",").map(x => x.trim()).filter(Boolean) : [], ...(+q.w > 1 ? { w: +q.w } : {}) }));
   try {
     await setDoc(bdoc("workkey", id), { answers: qs.map(q => q.key.trim()) });
     await setDoc(bdoc("work", id), { title: d.title.trim(), classes: d.classes, questions, open: true, created: Date.now(), ...(window.__esu ? { esu: true, lv: lv || [] } : {}), ...(d.graded ? { graded: true } : {}), ...(d.test ? { test: { on: true, att: (d.nt && d.nt.att) || 1, min: d.tMin, warn: d.tWarn, one: !!d.tOne, hold: d.tHold !== false, from: d.tFrom ? new Date(d.tFrom).getTime() : 0, to: d.tTo ? new Date(d.tTo).getTime() : 0 } } : {}) });
@@ -350,7 +351,7 @@ async function watchOne(b) {
 }
 
 /* ---------- Import questions from Excel (.xlsx) or CSV ---------- */
-const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208m"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
+const loadXl = () => window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208n"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the Excel reader.")); document.head.appendChild(sc); });
 function csvRows(t) {
   const rows = []; let row = [], cur = "", q = false;
   t = t.replace(/^\ufeff/, "");
@@ -367,19 +368,31 @@ async function importSheet(file) {
   try {
     let rows;
     if (/\.csv$/i.test(file.name) || file.type === "text/csv") rows = csvRows(await file.text());
-    else { await loadXl(); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); const ws = wb.worksheets[0]; rows = []; ws.eachRow({ includeEmpty: false }, r => { const a = []; for (let i = 1; i <= 8; i++) a.push(cellText(r.getCell(i).value).trim()); rows.push(a); }); }
+    else { await loadXl(); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); const ws = wb.worksheets[0]; rows = []; ws.eachRow({ includeEmpty: false }, r => { const a = []; for (let i = 1; i <= 12; i++) a.push(cellText(r.getCell(i).value).trim()); rows.push(a); }); }
     rows = rows.map(r => r.map(x => String(x ?? "").trim())).filter(r => r.some(Boolean));
-    if (rows.length && /^type$/i.test(rows[0][0])) rows.shift();
+    // find the columns by their headings (any order, extra columns such as "No." are fine); with no headings, an extra leading number column is skipped
+    let map = { type: 0, q: 1, A: 2, B: 3, C: 4, D: 5, ans: 6 };
+    const hd = rows.length ? rows[0].map(x => x.toLowerCase()) : [];
+    if (hd.some(x => /^(q(uestion)?|question text|questions?)$/.test(x))) {
+      const at = re => hd.findIndex(x => re.test(x)), m = { type: at(/^(question )?(type|kind)$/), q: at(/^(q(uestion)?|question text|questions?)$/), A: at(/^(a|option a|choice a|option 1)$/), B: at(/^(b|option b|choice b|option 2)$/), C: at(/^(c|option c|choice c|option 3)$/), D: at(/^(d|option d|choice d|option 4)$/), E: at(/^(e|option e|choice e|option 5)$/), ans: at(/^(answer|correct( answer)?|key|right answer)$/) };
+      if (m.q >= 0) map = m; rows.shift();
+    } else {
+      if (rows.length && /^type$/i.test(rows[0][0])) rows.shift();
+      if (rows.length && /^\d+[.)]?$/.test(rows[0][0]) && /^(mc|multiple|choice|blank|fill|text|short|true|tf)/i.test(rows[0][1] || "")) map = { type: 1, q: 2, A: 3, B: 4, C: 5, D: 6, ans: 7 };
+    }
+    const numAns = hd.includes("option 1");   // Wayground / Quizizz files: the correct answer is the number of the option (1 to 5)
+    const cell = (r, k) => (map[k] >= 0 ? r[map[k]] : "") || "";
     const out = [], bad = [];
     rows.forEach((r, i) => {
-      const [type, q, A, B, C, D, ans] = r, kind = (type || "").toLowerCase();
+      const type = cell(r, "type"), q0 = cell(r, "q"), E5 = cell(r, "E"), mk = (q0.match(/\((\d+)\s*marks?\)\s*$/i) || [])[1], q = q0.replace(/\s*\(\d+\s*marks?\)\s*$/i, ""), A = cell(r, "A"), B = cell(r, "B"), C = cell(r, "C"), D = cell(r, "D"), ans = cell(r, "ans"), kind = (type || "").toLowerCase();
       if (!q) { bad.push(i + 2); return; }
+      if (/^(true|tf)/.test(kind)) { const L = (ans || "").trim().toLowerCase(); out.push({ q, type: "mc", opts: "True, False", key: /^t/.test(L) ? "True" : /^f/.test(L) ? "False" : "", w: +mk || 1 }); return; }
       if (/^(mc|multiple|choice)/.test(kind)) {
-        const opts = [A, B, C, D].filter(Boolean).map(x => x.replace(/,/g, " ")); if (opts.length < 2) { bad.push(i + 2); return; }
-        const L = (ans || "").trim(), idx = /^[a-d]$/i.test(L) ? "abcd".indexOf(L.toLowerCase()) : -1;
-        const key = idx >= 0 ? ([A, B, C, D][idx] || "").replace(/,/g, " ") : (opts.find(o => o.toLowerCase() === L.toLowerCase()) || "");
-        out.push({ q, type: "mc", opts: opts.join(", "), key });
-      } else out.push({ q, type: "text", opts: "", key: ans || A || "" });
+        const opts = [A, B, C, D, E5].filter(Boolean).map(x => x.replace(/,/g, " ")); if (opts.length < 2) { bad.push(i + 2); return; }
+        const L = (ans || "").trim(), idx = numAns && /^[1-5]$/.test(L) ? +L - 1 : /^[a-d]$/i.test(L) ? "abcd".indexOf(L.toLowerCase()) : -1;
+        const key = idx >= 0 ? ([A, B, C, D, E5][idx] || "").replace(/,/g, " ") : (opts.find(o => o.toLowerCase() === L.toLowerCase()) || "");
+        out.push({ q, type: "mc", opts: opts.join(", "), key, w: +mk || 1 });
+      } else out.push({ q, type: "text", opts: "", key: numAns ? (A || "") : (ans || A || ""), w: +mk || 1 });
     });
     if (!out.length) return say("No questions found. Check the file follows the template.");
     draft.questions = draft.questions.filter(x => x.q.trim()).concat(out);
