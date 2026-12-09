@@ -2025,9 +2025,9 @@ function grRows() {
     const gm = gw.map(w => { const x = subs.find(y => y.wid === w.id); return x && x.n ? 10 * x.right / x.n : 0; });
     const fd = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     const missD = nbDays.filter(d => !["y", "p"].includes((st.wbc || {})[d])).map(fd), partD = nbDays.filter(d => (st.wbc || {})[d] === "p").map(fd);
-    const miss = missD.concat(partD), stTxt = miss.length ? [missD.length ? "Missing: " + missD.join(", ") : "", partD.length ? "Partial: " + partD.join(", ") : ""].filter(Boolean).join(" | ") : "Complete";
+    const missI = nbDays.filter(d => !["y", "p"].includes((st.wbc || {})[d])), partI = nbDays.filter(d => (st.wbc || {})[d] === "p"), miss = missD.concat(partD), stTxt = miss.length ? [missD.length ? "Missing: " + missD.join(", ") : "", partD.length ? "Partial: " + partD.join(", ") : ""].filter(Boolean).join(" | ") : "Complete";
     const tx = tw.length ? (grData.tsubs || []).find(y => y.wid === tw[0].id && y.sid === st.id) : null, tt = tx ? tx.f * 30 : null;   // only the latest test counts: out of 30, best attempt; no hand-in = shows a dash
-    return { st, tt, part, pen, done, nb, miss, missD, partD, stTxt, g: gm.length ? (gm.length <= 2 ? gm.reduce((a, v) => a + v, 0) : 2 * gm.reduce((a, v) => a + v, 0) / gm.length) : null };   // each graded worksheet is /10; two of them = /20
+    return { st, missI, partI, tt, part, pen, done, nb, miss, missD, partD, stTxt, g: gm.length ? (gm.length <= 2 ? gm.reduce((a, v) => a + v, 0) : 2 * gm.reduce((a, v) => a + v, 0) / gm.length) : null };   // each graded worksheet is /10; two of them = /20
   });
   const total = c.total > 0 ? c.total : cw.length;
   rows.forEach(r => {
@@ -2039,6 +2039,7 @@ function grRows() {
   return { rows, total, hasG: gw.length > 0, hasT: tw.length > 0, gN: gw.length, comps: 2 + Math.min(2, gw.length) + (tw.length ? 3 : 0), gMax: 10 * Math.min(2, gw.length), nbN: nbDays.length, gAll, gIds: gw.map(w => w.id) };
 }
 const grAvg = (rows, k) => { const v = rows.filter(r => r[k] !== null && r[k] !== undefined); return v.length ? v.reduce((a, r) => a + r[k], 0) / v.length : 0; };
+const dLink = (iso, t) => `<button type="button" class="ghost small" data-act="grGo" data-d="${esc(iso)}" title="Open this day in Notebook: daily record" style="padding:1px 8px;min-height:0;font-size:13px;text-decoration:underline;color:inherit">${esc(t)}</button>`;
 function hubGrades() {
   if (!grData && !grLoading) grLoad();
   if (!grData) return `<section class="card"><h3>Grades out of 10 · ${esc(cls)}</h3><p class="rep-note">Loading the worksheets…</p></section>`;
@@ -2057,7 +2058,7 @@ function hubGrades() {
       <button class="ghost small" data-act="grReset">Reset</button></div>
     <p class="rep-note">Homework worksheets held: <b>${total}</b>${c.total ? "" : " (worksheets and live worksheets sent to " + esc(cls) + " in this period; graded ones excluded)"}. Notebook days marked: <b>${nbN}</b>.</p>${gAll.length > 2 ? `<p class="rep-note">You have ${gAll.length} graded worksheets in this period, but only 2 count. Counted now (tap to change):</p><div class="hub-bar" style="flex-wrap:wrap;gap:6px">${gAll.map(w => `<button class="${gIds.includes(w.id) ? "primary" : "ghost"} small" data-act="grG" data-id="${esc(w.id)}">${esc(w.title || "Graded worksheet")}</button>`).join("")}</div>` : ""}<p class="rep-note"> ${hasG ? `Graded worksheets in this period: <b>${gN}</b>.` : "No graded worksheet in this period yet, so the total is out of 20 (Notebook only)."} Leave the dates empty to count everything.${grData.err ? " <b>Could not read the worksheets (check the Firebase rules).</b>" : ""}</p>
     <div style="overflow:auto"><table class="rep-tbl" id="grTbl"><thead><tr><th>Student</th><th>Participation</th><th>Behaviour</th><th>Homework</th><th>Notebook /20</th><th>Graded worksheet /${gMax || 20}</th>${hasT ? "<th>Tests /30</th>" : ""}<th>Total /${comps * 10}</th><th style="text-align:left">Status</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td>${esc(r.st.name)}</td>${cell(r.p)}${cell(r.b)}${cell(r.w)}${cell(r.nb, 2)}${cell(r.g, gMax / 10 || 1)}${hasT ? cell(r.tt, 3) : ""}<td class="xpc"><b>${gr1(r.t)}</b></td><td style="text-align:left;min-width:220px;font-size:13px;line-height:1.5">${r.miss.length ? (r.missD.length ? `<div style="color:var(--bad,#c0392b)"><b>Missing:</b> ${esc(r.missD.join(" · "))}</div>` : "") + (r.partD.length ? `<div style="color:#b7791f"><b>Partial:</b> ${esc(r.partD.join(" · "))}</div>` : "") : `<span style="color:var(--ok,#0a7a3d)">✓ Complete</span>`}</td></tr>`).join("") || `<tr><td colspan="9">No students.</td></tr>`}
+    ${rows.map(r => `<tr><td>${esc(r.st.name)}</td>${cell(r.p)}${cell(r.b)}${cell(r.w)}${cell(r.nb, 2)}${cell(r.g, gMax / 10 || 1)}${hasT ? cell(r.tt, 3) : ""}<td class="xpc"><b>${gr1(r.t)}</b></td><td style="text-align:left;min-width:220px;font-size:13px;line-height:1.5">${r.miss.length ? (r.missD.length ? `<div style="color:var(--bad,#c0392b)"><b>Missing:</b> ${r.missD.map((t, k) => dLink(r.missI[k], t)).join(" · ")}</div>` : "") + (r.partD.length ? `<div style="color:#b7791f"><b>Partial:</b> ${r.partD.map((t, k) => dLink(r.partI[k], t)).join(" · ")}</div>` : "") : `<span style="color:var(--ok,#0a7a3d)">✓ Complete</span>`}</td></tr>`).join("") || `<tr><td colspan="9">No students.</td></tr>`}
     </tbody><tfoot><tr><td><b>Class average</b></td><td class="xpc"><b>${gr1(grAvg(rows, "p"))}</b></td><td class="xpc"><b>${gr1(grAvg(rows, "b"))}</b></td><td class="xpc"><b>${gr1(grAvg(rows, "w"))}</b></td><td class="xpc"><b>${nbN ? gr1(grAvg(rows, "nb")) : "–"}</b></td><td class="xpc"><b>${hasG ? gr1(grAvg(rows, "g")) : "–"}</b></td>${hasT ? `<td class="xpc"><b>${gr1(grAvg(rows, "tt"))}</b></td>` : ""}<td class="xpc"><b>${gr1(grAvg(rows, "t"))}</b></td><td></td></tr></tfoot></table></div>
     <div class="sbtns" style="justify-content:flex-start"><button class="primary small" data-act="grXlsx" id="grXlsx">Download Excel report (all classes)</button><button class="ghost small" data-act="grPrint">Print</button></div></section>
     <section class="card"><h3>Statistics · Notebook + Graded worksheet (shown out of 10)</h3>
@@ -2067,7 +2068,7 @@ function hubGrades() {
 
 function grLoadLib() {
   if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208p"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208q"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
 }
 async function grXlsx(btn) {
   const keep = cls;
@@ -2929,6 +2930,7 @@ document.addEventListener("click", e => {
     case "wbSet": setWbc(id, b.dataset.v); break;
     case "hubSubmit": hubSubmit(b.dataset.k); break;
     case "wbAll": if (!readOnly) { subDirty("wbc"); clsStu(cls).forEach(st => { if ((st.wbc || {})[bkDate] !== "y") { st.wbc = { ...(st.wbc || {}), [bkDate]: "y" }; save(st); } }); render(); } break;
+    case "grGo": bkDate = b.dataset.d || todayStr(); hubTab = "wbc"; hubConf = ""; render(); try { window.scrollTo(0, 0); } catch (e) {} break;
     case "bkDay": bkDate = addDays(bkDate, Number(b.dataset.n)); render(); break;
     case "bkToday": bkDate = todayStr(); render(); break;
     case "bkAll": if (!readOnly) { subDirty("books"); clsStu(cls).forEach(st => { if ((st.books || {})[bkDate] !== "y") { const bb = { ...(st.books || {}), [bkDate]: "y" }; Object.keys(bb).forEach(d => { if (bb[d] === "n" && d < bkDate) bb[d] = "l"; }); st.books = bb; save(st); } }); render(); } break;

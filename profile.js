@@ -1,6 +1,6 @@
 // "My profile" for a teacher: a photo instead of the initials, and the login email that password-reset links go to.
 // The photo is made small here (256 px square JPEG) and kept in the teacher's own settings, so no storage service is needed.
-import { auth, getDoc, setDoc, bdoc, changeEmail, resetPassword } from "./fb.js?v=1208p";
+import { auth, getDoc, setDoc, bdoc, changeEmail, resetPassword } from "./fb.js?v=1208q";
 
 const $ = id => document.getElementById(id);
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
