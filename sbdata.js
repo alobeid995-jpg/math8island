@@ -62,14 +62,15 @@ async function probe(parent, wh) {
 }
 
 // ---- filters: the same few shapes the site uses ----
-const fld = f => { if (!/^\w+$/.test(f)) throw new Error("unsupported field " + f); return f; };
+// a field may be a path inside the document, like "test.on" (the tests list asks for it)
+const fld = f => { const p = String(f).split("."); if (!p.length || !p.every(k => /^\w+$/.test(k))) throw new Error("unsupported field " + f); return p; };
 function filterQS(wh) {
   const out = [];
   for (const [f, op, v] of wh || []) {
-    fld(f);
-    if (op === "==" || op === "array-contains") out.push("data=cs." + enc(JSON.stringify({ [f]: op === "==" ? v : [v] })));
-    else if (op === "in") out.push("data->>" + f + "=in.(" + v.map(x => '"' + String(x).replace(/["\\]/g, "\\$&") + '"').join(",") + ")");
-    else if (op === ">" || op === ">=" || op === "<" || op === "<=") out.push("data->" + f + "=" + ({ ">": "gt", ">=": "gte", "<": "lt", "<=": "lte" })[op] + "." + enc(JSON.stringify(v)));
+    const p = fld(f), last = p[p.length - 1], mid = p.slice(0, -1).map(k => "->" + k).join("");
+    if (op === "==" || op === "array-contains") out.push("data=cs." + enc(JSON.stringify(p.reduceRight((acc, k) => ({ [k]: acc }), op === "==" ? v : [v]))));
+    else if (op === "in") out.push("data" + mid + "->>" + last + "=in.(" + v.map(x => '"' + String(x).replace(/["\\]/g, "\\$&") + '"').join(",") + ")");
+    else if (op === ">" || op === ">=" || op === "<" || op === "<=") out.push("data" + mid + "->" + last + "=" + ({ ">": "gt", ">=": "gte", "<": "lt", "<=": "lte" })[op] + "." + enc(JSON.stringify(v)));
     else throw new Error("unsupported operator " + op);
   }
   return out;

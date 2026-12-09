@@ -1,8 +1,8 @@
 // Assessment: graded worksheets, tests (typed, Excel or HTML) with released marks, quizzes. Also the live warning alerts from tests.
-import { openWork, markOf } from "./teacherwork.js?v=1208e";
-import { openNewTest } from "./newtest.js?v=1208e";
-import { openLive } from "./live.js?v=1208e";
-import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1208e";
+import { openWork, markOf } from "./teacherwork.js?v=1208f";
+import { openNewTest } from "./newtest.js?v=1208f";
+import { openLive } from "./live.js?v=1208f";
+import { getDocs, deleteDoc, updateDoc, onSnapshot, bcol, bdoc, query, where } from "./fb.js?v=1208f";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let modal = null, view = "home", tests = [], msg = "";
 
@@ -20,7 +20,7 @@ export function startAlerts() {
   if (started) return; started = true;
   try {
     onSnapshot(query(bcol("liveplayers"), where("sess", "==", "tst")), snap => {
-      snap.docs.forEach(d => { const v = d.data() || {}, a = v.ans || {}; if (!a.at || a.at < t0 - 5000) return; const key = d.id + "_" + a.at; if (seen.has(key)) return; seen.add(key); showAlert({ name: v.name || "Student", cls: v.cls, k: a.k, n: a.n, max: a.max, t: a.t }); });
+      snap.docs.forEach(d => { const v = d.data() || {}, a = v.ans || {}; if (!a.at || a.at < t0 - 5000) return; const key = d.id + "_" + a.at; if (seen.has(key)) return; seen.add(key); showAlert({ name: v.name || "Student", cls: v.cls || ((typeof students !== "undefined" && Array.isArray(students) ? students : []).find(s => s.id === v.sid) || {}).cls, k: a.k, n: a.n, max: a.max, t: a.t }); });
     }, () => {});
   } catch { started = false; }
 }
