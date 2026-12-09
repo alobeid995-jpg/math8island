@@ -1,6 +1,6 @@
 /* New test: one page with every setting, for the three kinds of test (typed, HTML file, Excel/CSV file). Only reached from Assessment > Tests. */
-import { startManual } from "./teacherwork.js?v=1208k";
-import { uploadHtmlTest } from "./liveteacher.js?v=1208k";
+import { startManual } from "./teacherwork.js?v=1208l";
+import { uploadHtmlTest } from "./liveteacher.js?v=1208l";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KINDS = { manual: ["✍️", "Typed test", "You type the questions on the next screen."], html: ["📄", "HTML test", "Your own interactive test file."], excel: ["📊", "Excel / CSV test", "One row per question, from a file."] };

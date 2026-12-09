@@ -2012,7 +2012,7 @@ function grRows() {
   const okD = d => (!c.from || d >= c.from) && (!c.to || d <= c.to);
   const list = clsStu(cls);
   const ws = (grData ? grData.works : []).filter(w => w.classes.includes(cls) && okD(dOf(w.created)));
-  const tw = (grData && grData.tests ? grData.tests : []).filter(w => w.classes.includes(cls) && okD(dOf(w.created))), cw = ws.filter(w => !w.graded && !w.test), gAll = ws.filter(w => w.graded).sort((a, b) => (a.created || 0) - (b.created || 0));
+  const tw = (grData && grData.tests ? grData.tests : []).filter(w => w.classes.includes(cls) && okD(dOf(w.created))).sort((x, y) => (y.created || 0) - (x.created || 0)).slice(0, 1), cw = ws.filter(w => !w.graded && !w.test), gAll = ws.filter(w => w.graded).sort((a, b) => (a.created || 0) - (b.created || 0));
   const gSel = (c.gsel || []).filter(id => gAll.some(w => w.id === id)), gw = gSel.length ? gAll.filter(w => gSel.includes(w.id)).slice(0, 2) : gAll.slice(-2);   // only 2 graded worksheets count: the ones you pick, else the latest two
   const nbDays = [...new Set(list.flatMap(st => Object.keys(st.wbc || {})))].filter(okD).sort();   // each day notebook / workbook classwork was marked counts as one classwork
   const rows = list.map(st => {
@@ -2026,7 +2026,7 @@ function grRows() {
     const fd = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     const missD = nbDays.filter(d => !["y", "p"].includes((st.wbc || {})[d])).map(fd), partD = nbDays.filter(d => (st.wbc || {})[d] === "p").map(fd);
     const miss = missD.concat(partD), stTxt = miss.length ? [missD.length ? "Missing: " + missD.join(", ") : "", partD.length ? "Partial: " + partD.join(", ") : ""].filter(Boolean).join(" | ") : "Complete";
-    const tt = tw.length ? tw.reduce((a, w) => { const x = (grData.tsubs || []).find(y => y.wid === w.id && y.sid === st.id); return a + (x ? x.f * (w.max || 30) : 0) / (w.max || 30) * 30; }, 0) / tw.length : null;   // tests: each test is out of 30 (best attempt), averaged
+    const tx = tw.length ? (grData.tsubs || []).find(y => y.wid === tw[0].id && y.sid === st.id) : null, tt = tx ? tx.f * 30 : null;   // only the latest test counts: out of 30, best attempt; no hand-in = shows a dash
     return { st, tt, part, pen, done, nb, miss, missD, partD, stTxt, g: gm.length ? (gm.length <= 2 ? gm.reduce((a, v) => a + v, 0) : 2 * gm.reduce((a, v) => a + v, 0) / gm.length) : null };   // each graded worksheet is /10; two of them = /20
   });
   const total = c.total > 0 ? c.total : cw.length;
@@ -2067,7 +2067,7 @@ function hubGrades() {
 
 function grLoadLib() {
   if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208k"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208l"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
 }
 async function grXlsx(btn) {
   const keep = cls;
