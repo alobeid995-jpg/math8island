@@ -278,6 +278,7 @@
     var modalItem = /^(t:|a:cw|a:as|a:tc|a:pg|m:|s:log|s:imp|s:bk|s:dev|s:me|s:school|s:join|s:out)/.test(k);
     if (!modalItem) sel = k;
     openGroup = grp.k; document.documentElement.classList.remove("nd-menu");
+    Object.keys(PAGES).forEach(function (id) { var n = $(id); if (n && !n.hidden) n.hidden = true; });   // opening another tab closes the page that is open, no Close button needed
     item.go(); paintNav();
   }
 
