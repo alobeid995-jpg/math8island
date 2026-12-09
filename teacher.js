@@ -18,6 +18,7 @@ const openProfile = (...a) => lazy("pf","./profile.js?v=1208e").then(m => m.open
 const openWork = (...a) => lazy("tw","./teacherwork.js?v=1208e").then(m => m.openWork(...a));
 const gradeData = (...a) => lazy("tw","./teacherwork.js?v=1208e").then(m => m.gradeData(...a));
 const openEsu = (...a) => lazy("esuhub","./esuhub.js?v=1208e").then(m => m.openEsu(...a));
+window.__openTestCenter = () => openAssess("center");
 const openAssess = (...a) => lazy("assess","./assess.js?v=1208e").then(m => m.openAssess(...a));
 const startAlerts = (...a) => lazy("assess","./assess.js?v=1208e").then(m => m.startAlerts(...a));
 const openProgress = (...a) => lazy("progress","./progress.js?v=1208e").then(m => m.openProgress(...a));

@@ -226,6 +226,7 @@
         { k: "t:fp", label: "Game: Fun Park", go: function () { press("funBtn"); } }] },
       { k: "assess", label: "Assess", sub: [
         { k: "a:as", label: "Assessment", go: function () { press("asBtn"); } },
+        { k: "a:tc", label: "Test Center", go: function () { if (window.__openTestCenter) window.__openTestCenter(); } },
         { k: "a:cw", label: "Classwork", go: function () { press("workBtn"); } },
         { k: "h:hw", label: "Homework", go: function () { hub("hw"); } },
         { k: "h:wbc", label: "Notebook: daily record", go: function () { hub("wbc"); } },
@@ -274,7 +275,7 @@
     menu.forEach(function (g) { if (g.k === k) { item = g; grp = g; } (g.sub || []).forEach(function (s) { if (s.k === k) { item = s; grp = g; } }); });
     if (!item) return;
     if (item.sub) { openGroup = openGroup === item.k ? "" : item.k; paintNav(); return; }
-    var modalItem = /^(t:|a:cw|a:as|a:pg|m:|s:log|s:imp|s:bk|s:dev|s:me|s:school|s:join|s:out)/.test(k);
+    var modalItem = /^(t:|a:cw|a:as|a:tc|a:pg|m:|s:log|s:imp|s:bk|s:dev|s:me|s:school|s:join|s:out)/.test(k);
     if (!modalItem) sel = k;
     openGroup = grp.k; document.documentElement.classList.remove("nd-menu");
     item.go(); paintNav();
@@ -444,7 +445,7 @@
     "@media (max-width:900px){" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i; }).join(",") + "{left:0;top:56px}" + Object.keys(PAGES).map(function (i) { return "html.nd #" + i + ">*"; }).join(",") + "{padding:16px 14px 70px!important}}";
   document.head.appendChild(pcss);
   var openPages = [], prevSel = "";
-  function pageMeta(id) { if (id === "workModal" && window.__wkTest) return ["new-test", "a:as"]; if (id === "workModal" && window.__wkGraded) return ["graded-worksheets", "a:as"]; if (id === "lwModal" && window.__asTest) return ["tests", "a:as"]; return PAGES[id]; }
+  function pageMeta(id) { if (id === "asModal" && window.__asCenter) return ["test-center", "a:tc"]; if (id === "workModal" && window.__wkTest) return ["new-test", "a:as"]; if (id === "workModal" && window.__wkGraded) return ["graded-worksheets", "a:as"]; if (id === "lwModal" && window.__asTest) return ["tests", "a:as"]; return PAGES[id]; }
   function pageSync(m) {
     var meta = pageMeta(m.id); if (!meta) return;
     var i = openPages.indexOf(m.id);
