@@ -1687,6 +1687,67 @@ function attAllPresent() {
   clsStu(cls).forEach(s => { if (!d.m[s.id]) d.m[s.id] = "p"; });
   subDirty("att"); att.set(attDate + "_" + cls, d); render(); hubSave("att", attDate + "_" + cls, d);
 }
+/* Test day: a flag on the day's attendance. Absent students go to an Excel list the supervisor fills in (Approved / Not approved / Waiting for approval) for a retest. */
+const ABS_KINDS = { a: "Absent", s: "Absent, in school", e: "Absent with permission" };
+/* A test day is for the whole day: marking it marks every class, and the Excel file lists the absent students of all classes together. */
+const allCls = () => CLASSES.length ? CLASSES : [cls];
+const testOfDay = d => [...tests.values()].find(t => t.date === d);
+const isTestDay = day => allCls().some(c => attDoc(day, c).test);
+const testNameOf = day => { for (const c of allCls()) { const n = (attDoc(day, c).testName || "").trim(); if (n) return n; } return ""; };
+function setAttTest(on) {
+  if (readOnly) return;
+  const t = testOfDay(attDate), name = testNameOf(attDate) || (t ? t.title : "");
+  allCls().forEach(c => {
+    const d = clone(attDoc(attDate, c)); d.m = d.m || {};
+    if (on) { d.test = true; if (name) d.testName = name; } else { delete d.test; delete d.testName; }
+    att.set(attDate + "_" + c, d); hubSave("att", attDate + "_" + c, d);
+  });
+  subDirty("att"); render();
+}
+function setAttTestName(v) {
+  if (readOnly) return;
+  const name = String(v || "").trim().slice(0, 120);
+  allCls().forEach(c => { const d = clone(attDoc(attDate, c)); d.m = d.m || {}; d.test = true; d.testName = name; att.set(attDate + "_" + c, d); hubSave("att", attDate + "_" + c, d); });
+}
+const retestList = day => allCls().flatMap(c => { const m = attDoc(day, c).m || {}; return clsStu(c).filter(s => ABS_KINDS[m[s.id]]).map(s => ({ s, c, k: m[s.id] })); });
+async function retestXlsx(btn) {
+  const day = attDate, list = retestList(day), label = btn ? btn.textContent : "", clsList = [...new Set(list.map(x => x.c))];
+  if (!list.length) { toast("No absent students on this test day."); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "Preparing…"; }
+  try {
+    await grLoadLib();
+    const wb = new ExcelJS.Workbook(); wb.creator = TNAME || "Mathematics Teacher"; wb.created = new Date();
+    const NAVY = "FF1F3A6E", GREY = "FFF3F5FA", LINE = { style: "thin", color: { argb: "FFB8C2D6" } }, box = { top: LINE, left: LINE, bottom: LINE, right: LINE };
+    const OPTS = ["Approved", "Not approved", "Waiting for approval"];
+    const ws = wb.addWorksheet("Retest", { views: [{ state: "frozen", ySplit: 7, showGridLines: false }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
+    [6, 30, 9, 22, 22, 18, 34].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    ws.mergeCells("A1:G1"); const t1 = ws.getCell("A1"); t1.value = "Retest Approval Request"; t1.font = { bold: true, size: 16, color: { argb: NAVY } }; ws.getRow(1).height = 26;
+    const info = [["Subject", "Mathematics"], ["Teacher", TNAME || ""], ["Classes", clsList.join(", ")], ["Test", testNameOf(day) || "Test"], ["Test date", dayLabel(day)]];
+    info.forEach(([k, v], i) => { const r = i + 2; ws.mergeCells(`A${r}:D${r}`); ws.getCell("A" + r).value = { richText: [{ text: k + ":  ", font: { bold: true, color: { argb: "FF5A6478" } } }, { text: String(v), font: { bold: true } }] }; });
+    ws.getCell("F2").value = "Prepared"; ws.getCell("F2").font = { bold: true, color: { argb: "FF5A6478" } }; ws.getCell("G2").value = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bahrain" });
+    ws.getCell("F3").value = "Absent"; ws.getCell("F3").font = { bold: true, color: { argb: "FF5A6478" } }; ws.getCell("G3").value = list.length + (list.length === 1 ? " student" : " students");
+    const H = 7, head = ws.getRow(H); ["No.", "Student", "Class", "Absence", "Approval", "Retest date", "Supervisor notes"].forEach((h, i) => { const x = head.getCell(i + 1); x.value = h; x.font = { bold: true, color: { argb: "FFFFFFFF" } }; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }; x.alignment = { vertical: "middle", horizontal: i === 1 || i === 6 ? "left" : "center" }; x.border = box; });
+    head.height = 22;
+    list.forEach(({ s, c, k }, i) => {
+      const r = ws.getRow(H + 1 + i); r.values = [i + 1, s.name, c, ABS_KINDS[k], "Waiting for approval", "", ""]; r.height = 22;
+      r.eachCell({ includeEmpty: true }, (x, j) => { if (j > 7) return; x.border = box; x.alignment = { vertical: "middle", horizontal: j === 2 || j === 7 ? "left" : "center", wrapText: j === 7 }; if (i % 2) x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREY } }; });
+      const ap = r.getCell(5); ap.font = { bold: true };
+      ap.dataValidation = { type: "list", allowBlank: false, formulae: ['"' + OPTS.join(",") + '"'], showErrorMessage: true, errorStyle: "stop", errorTitle: "Approval", error: "Choose Approved, Not approved or Waiting for approval." };
+      const rd = r.getCell(6); rd.numFmt = "d mmm yyyy"; rd.dataValidation = { type: "date", operator: "greaterThan", allowBlank: true, formulae: [new Date(Date.UTC(2000, 0, 1))], showErrorMessage: true, error: "Type a date, e.g. 20/12/2026." };
+    });
+    const last = H + list.length, ref = `E${H + 1}:E${last}`;
+    const cf = (txt, bg, fg) => ({ type: "expression", formulae: [`$E${H + 1}="${txt}"`], style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: bg } }, font: { color: { argb: fg }, bold: true } } });
+    ws.addConditionalFormatting({ ref, rules: [cf("Approved", "FFC6EFCE", "FF006100"), cf("Not approved", "FFFFC7CE", "FF9C0006"), cf("Waiting for approval", "FFFFEB9C", "FF9C5700")] });
+    const sg = last + 3;
+    [["Supervisor name", sg], ["Signature", sg + 2], ["Date", sg + 4]].forEach(([k, r]) => { ws.getCell("A" + r).value = k; ws.getCell("A" + r).font = { bold: true, color: { argb: "FF5A6478" } }; ws.mergeCells(`C${r}:E${r}`); ws.getCell("C" + r).border = { bottom: { style: "thin", color: { argb: "FF5A6478" } } }; });
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const nm = ((testNameOf(day) || "Test").replace(/[^\w\- ]+/g, "").replace(/\s+/g, "-") || "Test").slice(0, 40);
+    a.download = `Retest-${nm}-${day}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    window.__xlsxOk = (window.__xlsxOk || 0) + 1;
+  } catch (e) { alert("Could not make the Excel file: " + (e.message || e)); }
+  if (btn) { btn.disabled = false; btn.textContent = label; }
+}
 /* Submit: marks save at once, but on a slow connection the teacher wants to be sure. Submit writes this day's marks again and waits for the database to say yes. */
 const subState = new Map();   // "att|date|cls" -> { s: "busy" | "ok" | "bad", at }
 const subKey = k => k + "|" + (k === "att" ? attDate : bkDate) + "|" + cls;
@@ -1963,17 +2024,23 @@ function hubInsights() {
 }
 function hubAtt() {
   const d = attDoc(attDate, cls), list = clsStu(cls), m = d.m || {}, cnt = k => list.filter(s => m[s.id] === k).length;
-  const isT = attDate === todayStr(), unm = list.length - cnt("p") - cnt("l") - cnt("a") - cnt("s") - cnt("e");
+  const tday = isTestDay(attDate), isT = attDate === todayStr(), unm = list.length - cnt("p") - cnt("l") - cnt("a") - cnt("s") - cnt("e");
   const dayOf = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Bahrain" }), mins = sec => sec < 60 ? sec + " s" : Math.round(sec / 60) + " min";
   const outOf = s => (s.outs || []).filter(o => dayOf(o.at) === attDate);   // the bathroom / water / nurse clock from My lessons
   const outTot = list.reduce((a, s) => a + outOf(s).reduce((b, o) => b + o.sec, 0), 0);
   const outCell = s => { const o = outOf(s), tot = o.reduce((b, x) => b + x.sec, 0), tip = o.map(x => `${OUT_R[x.r] || "Out"} ${mins(x.sec)}`).join(", ");
     return `<span class="outc${o.length ? " has" : ""}" title="${esc(tip || "Time out of the class")}">Out <b>${o.length ? mins(tot) : "–"}</b>${o.length > 1 ? `<small>×${o.length}</small>` : ""}</span>`; };
   return `<section class="card"><div class="hub-bar"><button class="ghost small" data-act="attDay" data-n="-1" aria-label="Previous day">‹</button><input type="date" id="attDate" value="${attDate}"><button class="ghost small" data-act="attDay" data-n="1" aria-label="Next day">›</button>${isT ? "" : `<button class="ghost small" data-act="attToday">Today</button>`}</div>
-    <h3>${dayLabel(attDate)} · ${cls}</h3>
+    <h3>${dayLabel(attDate)} · ${cls}${tday ? ` <span class="test-badge">📝 Test day</span>` : ""}</h3>
+    ${tday ? (() => { const rl = retestList(attDate), ab = rl.length, tt = testOfDay(attDate), by = allCls().map(c => [c, rl.filter(x => x.c === c).length]).filter(x => x[1]);
+      return `<div class="test-day"><div class="td-top"><b>📝 Test day · all classes</b><span>${ab ? `${ab} absent ${ab === 1 ? "student needs" : "students need"} a retest${by.length ? " (" + by.map(([c, n]) => `${esc(c)}: ${n}`).join(", ") + ")" : ""}` : "Nobody absent so far"}</span></div>
+      <div class="td-row"><label>Test <input type="text" id="attTestName" maxlength="120" placeholder="${esc(tt ? tt.title : "e.g. Unit 4 test")}" value="${esc(testNameOf(attDate))}" ${readOnly ? "disabled" : ""}></label>
+      <button class="primary small" type="button" data-act="retestXlsx" ${ab ? "" : "disabled"}>⬇ Retest list for supervisor (Excel)</button>
+      ${readOnly ? "" : `<button class="ghost small" type="button" data-act="attTest" data-on="0">Not a test day</button>`}</div>
+      <p class="rep-note">One Excel file with the absent students of all classes, each with an Approval dropdown: Approved, Not approved, Waiting for approval.</p></div>`; })() : ""}
     <div class="rep-sum"><div class="g"><b>${cnt("p")}</b><span>present</span></div><div><b>${cnt("l")}</b><span>late</span></div><div class="r"><b>${cnt("a")}</b><span>absent</span></div><div class="s"><b>${cnt("s")}</b><span>absent, in school</span></div><div><b>${cnt("e")}</b><span>absent, with permission</span></div><div><b>${unm}</b><span>not marked</span></div><div><b>${outTot ? Math.round(outTot / 60) : 0}</b><span>min out of class</span></div></div>
     <p class="rep-note att-key"><b>P</b> present · <b>L</b> late · <b>A</b> absent · <b>S</b> absent, in school · <b>AP</b> absent with permission</p>
-    ${readOnly ? "" : `<div class="sbtns" style="justify-content:flex-start;margin:0"><button class="primary small" data-act="attAll">Mark everyone present</button><button class="ghost small" type="button" data-nm="late">✉ Email late students</button></div>`}
+    ${readOnly ? "" : `<div class="sbtns" style="justify-content:flex-start;margin:0"><button class="primary small" data-act="attAll">Mark everyone present</button><button class="ghost small" type="button" data-nm="late">✉ Email late students</button>${tday ? "" : `<button class="ghost small" type="button" data-act="attTest" data-on="1">📝 Mark as test day</button>`}</div>`}
     <div class="hlist att-list">${list.map(s => hubStudentRow(s, `<span class="hrr">${outCell(s)}<span class="seg">${[["p", "P", "Present"], ["l", "L", "Late"], ["a", "A", "Absent"], ["s", "S", "Absent, in school"], ["e", "AP", "Absent with permission"]].map(([k, i, l]) => `<button class="sg ${k}" data-act="attSet" data-id="${s.id}" data-s="${k}" aria-pressed="${m[s.id] === k}" title="${l}" aria-label="${l}" ${readOnly ? "disabled" : ""}>${i}</button>`).join("")}</span></span>`)).join("")}</div>${subBar("att", "Submit attendance", unm)}</section>`;
 }
 function hubHw() {
@@ -2068,7 +2135,7 @@ function hubGrades() {
 
 function grLoadLib() {
   if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1208q"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "exceljs.min.js?v=1213b"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
 }
 async function grXlsx(btn) {
   const keep = cls;
@@ -2926,6 +2993,8 @@ document.addEventListener("click", e => {
     case "hubNo": hubConf = ""; render(); break;
     case "attSet": setAtt(id, b.dataset.s); break;
     case "attAll": attAllPresent(); break;
+    case "attTest": setAttTest(b.dataset.on === "1"); break;
+    case "retestXlsx": retestXlsx(b); break;
     case "bkSet": setBook(id, b.dataset.v); break;
     case "wbSet": setWbc(id, b.dataset.v); break;
     case "hubSubmit": hubSubmit(b.dataset.k); break;
@@ -3015,6 +3084,7 @@ document.addEventListener("change", e => {
   }
   else if (t.id === "bkDate") { bkDate = t.value || todayStr(); render(); }
   else if (t.id === "attDate") { attDate = t.value || todayStr(); render(); }
+  else if (t.id === "attTestName") setAttTestName(t.value);
   else if (t.dataset && t.dataset.score) setScore(t.dataset.score, t.dataset.id, t.value);
 });
 $("addForm").addEventListener("submit", e => {
